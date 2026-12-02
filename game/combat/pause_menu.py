@@ -1,5 +1,5 @@
 # PAUSE MENU (10.11): ESC in a fight. The fight stands still (Game doesn't update it) and a menu shows over it:
-#   Return / Settings / Stats / Main menu / Quit game   - like the map's menu, no Save.
+#   Return / Settings / Main menu / Quit game   - like the map's menu, no Save. (24.11) no Stats in a fight.
 #   (11.11) Settings = the same Settings screen as in the main menu (game/menu/settings_screen.py).
 # handle() says what the player chose: "resume", "main_menu", "quit" or None (still in the menu).
 # Only the menu lives here - pausing the fight's clocks is Combat.pause / resume.
@@ -8,10 +8,10 @@ import pygame
 
 from game.menu.sprite_button import ButtonColumn, SpriteButton, load, scaled
 
-OPTIONS = ["return", "settings", "stats", "main menu", "quit game"]
+OPTIONS = ["return", "settings", "main menu", "quit game"]
 VEIL = (0, 0, 0, 160)
 BUTTON_H = 0.055                  # (11.11) the buttons are word pictures (game/menu/sprite_button.py), all as tall
-TITLES = {"menu": "esc/title_paused", "stats": "esc/title_stats"}
+TITLES = {"menu": "esc/title_paused"}
 
 
 class PauseMenu:
@@ -63,10 +63,9 @@ class PauseMenu:
         self.sfx.play("use")
         if hit == "back":
             self.back_to_menu()
-        elif hit in ("settings", "stats"):
+        elif hit == "settings":
             self.page = hit
-            if hit == "settings":
-                self.settings_screen.open(in_game=True)
+            self.settings_screen.open(in_game=True)
         else:
             return {"return": "resume", "main menu": "main_menu", "quit game": "quit"}[hit]
         return None

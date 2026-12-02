@@ -2,6 +2,8 @@ import copy
 
 import pygame, math, random
 
+from game.combat import sprites as FIGHT_SPRITES
+
 # ENEMY BULLET PATTERNS (7.11) - a bullet can get a "motion" (set by Enemy.fire, not by the data):
 #   {"kind": "pulse", "pulse": [out, back]}  flies outwards `out` frames, back `back` frames, again... (smooth, 3 forward 1 back)
 #   {"kind": "wave", "amp": px, "period": frames, "sign": 1/-1}  wobbles sideways (two with opposite signs = DNA)
@@ -281,14 +283,21 @@ class projectile:
         return reach + self.width / 2 if self.type == "player" else reach
 
     def check_collision(self, target):
-        distance = math.sqrt((self.x - target.x) ** 2 + (self.y - target.y) ** 2)
-        reach = self.hit_reach(target)
+        hit = self.touches(target)
         if "pierce" in self.effects or "throw" in self.effects:
             if target in self.targets_hit or "throw" in self.effects:
                 return False
-            elif distance < reach:
+            elif hit:
                 self.targets_hit.append(target)
-        return distance < reach
+        return hit
+
+    def touches(self, target):
+        """(25.11) A boss: the bullet touches its drawn body (sprites.body_hit); the rest: the round reach."""
+        if self.type == "player":
+            body = FIGHT_SPRITES.body_hit(target, self.x, self.y, self.width / 2)
+            if body is not None:
+                return body
+        return math.sqrt((self.x - target.x) ** 2 + (self.y - target.y) ** 2) < self.hit_reach(target)
     
     def deal_damage(self, target):
         if self.check_collision(target) and target.type != self.type:

@@ -227,7 +227,7 @@ class Game:
         self.achievements = AchievementTracker(self)      # (13.11) when an achievement is reached
         self.achievement_popup = AchievementPopup(self.sfx)
         self.map_ui.achievements_progress = self.achievements.progress
-        self.bestiary = BestiaryProgress(lambda: self.counters)           # (13.11) what this save knows
+        self.bestiary = BestiaryProgress(lambda: self.counters, set(self.enemy_db.drops))   # (13.11) what this save knows
         self.hash_heart = HASH_ROOM.Heart()                                # (13.11) ###: the sleeping heart
         self.stats = StatsTracker(lambda: self.counters)                  # (13.11) ESC -> Stats
         self.map_ui.make_stats = lambda: StatsScreen(self.screen, self.stats_cards())
@@ -501,7 +501,6 @@ class Game:
             tile_before = self.map.tile_at(self.player.x, self.player.y)
             event = self.player.move(keys)
             if self.map.tile_at(self.player.x, self.player.y) != tile_before:
-                self.achievements.on_step(self.map.level)
                 self.stats.add("steps")
             if self.map.glitch_hit and self.map.orb_on and self.map.glitch_hit == getattr(self, "glitch_tile", None):
                 self.glitch_push += 1
@@ -876,7 +875,6 @@ class Game:
             self.map_ui.show_message("...", 90)            # this NPC has nothing to say yet
             return
         self.player.vx = self.player.vy = 0.0
-        self.achievements.on_talk(npc.get("id", dialogue_id))       # (13.11)
         self.map_ui.draw()                               # the dimmed background includes the UI as it is now
         context = DialogueContext(
             has_flag=lambda f: f in self.map.flags, set_flag=self.map.flags.add, clear_flag=self.map.flags.discard,
@@ -1187,7 +1185,6 @@ class Game:
         self.player.vx = self.player.vy = 0.0
         self.shop_stock = ShopStock(self.counters.get("shop"))
         self.shop.volume = self.sfx.sfx_volume
-        self.achievements.on_shop_open()                                  # (13.11)
         self.shop.open(self.shop_stock, {
             "flags": self.map.flags, "owned": set(self.owned_item_names()), "active_quests": set(self.quests.active),
             "level": self.map.level, "get_money": lambda: self.player.money,

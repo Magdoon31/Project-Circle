@@ -7,7 +7,7 @@ import math
 
 import pygame
 
-from game.bestiary.data import ENTRIES, ENTRY, PLACES, PLACE_COLOUR, stages_for
+from game.bestiary.data import ENTRIES, ENTRY, PLACES, PLACE_COLOUR
 from game.menu import fancy_text as FANCY
 from game.menu.sprite_button import SpriteButton, load, scaled
 from game.lib import sprites as SPRITES
@@ -20,6 +20,22 @@ CARD = (0.38, 0.16, 0.57, 0.74)             # the card panel
 ROW_H = 0.045                               # a row of the list (share of the height)
 HEADER_H = 0.05
 PANEL, PANEL_EDGE = (16, 10, 26, 215), (120, 96, 160)
+ROW_ICON = 0.92                  # (01.12) a row's picture: this share of the row's height
+ROW_GLOW = 70                    # ... the glow under it: alpha in its middle (fading out)
+_row_glows = {}
+
+
+def row_glow(colour, radius):
+    """(01.12) A soft round glow of `colour` (kept: made once per colour and size)."""
+    key = (tuple(colour), radius)
+    if key not in _row_glows:
+        size = radius * 3
+        glow = pygame.Surface((size, size), pygame.SRCALPHA)
+        for r in range(size // 2, 0, -1):
+            k = 1 - r / (size / 2)
+            pygame.draw.circle(glow, tuple(colour) + (int(ROW_GLOW * k * k),), (size // 2, size // 2), r)
+        _row_glows[key] = glow
+    return _row_glows[key]
 TEXT, MUTED, DIM = (236, 228, 214), (170, 150, 200), (95, 85, 115)
 EASE = 0.25                                 # how fast the chosen row's highlight follows
 SCROLL_STEP = 3                             # rows per wheel notch
@@ -159,12 +175,15 @@ class BestiaryScreen:
     def draw_row(self, entry_id, rect, hovered):
         known, seen = self.progress.knows(entry_id, "name"), self.progress.seen(entry_id)
         colour = PLACE_COLOUR[ENTRY[entry_id][2]]
-        dot = rect.height // 3
+        dot = int(rect.height * ROW_ICON) // 2
         centre = (rect.left + 18 + dot, rect.centery)
-        if known:
-            pygame.draw.circle(self.screen, colour, centre, dot)
+        if known:                                      # (01.12, Filip) its picture on a soft glow of its place's colour
+            glow = row_glow(colour, dot)
+            self.screen.blit(glow, glow.get_rect(center=centre))
+            icon = self.picture(entry_id, dot * 2, colour)
+            self.screen.blit(icon, icon.get_rect(center=centre))
         else:
-            pygame.draw.circle(self.screen, DIM, centre, dot, 2)
+            pygame.draw.circle(self.screen, DIM, centre, rect.height // 3, 2)
         name = ENTRY[entry_id][1] if known else "???"
         text_colour = TEXT if known else (MUTED if seen else DIM)
         size = int(rect.height * (0.52 if hovered else 0.48))
@@ -206,7 +225,7 @@ class BestiaryScreen:
         self.draw_progress(entry_id, pygame.Rect(left, medal.bottom - int(h * 0.06), area.right - left - pad, int(h * 0.06)), colour)
         y = medal.bottom + pad
         if not self.progress.knows(entry_id, "lore"):
-            self.locked_note(area, y, f"Defeat it {stages_for(entry_id)['lore']} times to learn more." if known
+            self.locked_note(area, y, f"Defeat it {self.progress.needed(entry_id, 'lore')} times to learn more." if known
                              else "Defeat it to learn what it is.")
             return
         y = self.draw_text(ENTRY[entry_id][3], area.left + pad, y, area.width - 2 * pad)
@@ -234,7 +253,8 @@ class BestiaryScreen:
     def picture(self, entry_id, size, colour):
         key = (entry_id, size)
         if key not in self.pictures:
-            raw = SPRITES.first(f"bestiary/{entry_id}", f"combat/bosses/{entry_id}", f"combat/enemies/{entry_id}")
+            raw = SPRITES.first(f"bestiary/{entry_id}", f"combat/bosses/{entry_id}_bestiary",   # (02.12) a boss's
+                                f"combat/bosses/{entry_id}", f"combat/enemies/{entry_id}")          # own card picture
             self.pictures[key] = fit_picture(raw, size) if raw else token(ENTRY[entry_id][1], size, colour)
         return self.pictures[key]
 
@@ -291,7 +311,7 @@ class BestiaryScreen:
         self.screen.blit(title, (x, y))
         y += title.get_height() + int(h * 0.008)
         if not self.progress.knows(entry_id, "drops"):
-            note = f"Defeat it {stages_for(entry_id)['drops']} times to see what it drops."
+            note = f"Defeat it {self.progress.needed(entry_id, 'drops')} times to see what it drops."
             self.screen.blit(FANCY.font(int(h * 0.022)).render(note, True, DIM), (x, y))
             return
         if not drops:

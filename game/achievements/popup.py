@@ -9,7 +9,7 @@ import pygame
 
 from game.achievements.book import BOOK
 from game.achievements.data import BY_ID
-from game.achievements.icons import icon
+from game.achievements.icons import icon, secret
 from game.menu import fancy_text as FANCY
 
 SHOW_FRAMES = 210                 # 3.5 s on the screen ...
@@ -81,7 +81,7 @@ class AchievementPopup:
         pygame.draw.rect(screen, BACK, card, 0, h // 5)
         pygame.draw.rect(screen, EDGE, card, 3, h // 5)
         size = int(h * 0.8)
-        picture = icon(self.current, size)
+        picture = secret(self.current, size) if BY_ID[self.current].get("hidden") else icon(self.current, size)   # (27.11)
         screen.blit(picture, picture.get_rect(midleft=(card.left + int(h * 0.12), card.centery)))
         left = card.left + int(h * 0.12) + size + int(h * 0.15)
         title = FANCY.font(int(h * 0.22)).render("Achievement unlocked", True, (190, 175, 215))

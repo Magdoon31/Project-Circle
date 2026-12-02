@@ -475,7 +475,7 @@ def grid(d, k):
 
 def number_plate(text):
     def draw(d, k):
-        glyph(d, k, text, 84 if len(text) <= 2 else 64, y=C + 4)
+        glyph(d, k, text, 84 if len(text) <= 2 else 64 if len(text) <= 3 else 52, y=C + 4)
     return draw
 
 
@@ -538,21 +538,6 @@ def broken_briefcase(d, k):
     line(d, k, [(96, 66), (84, 96), (104, 118), (92, 152)], 6, fill=0)
 
 
-def window(d, k):
-    box(d, k, 38, 34, 154, 160, 10)
-    box(d, k, 50, 46, 92, 92, 3, fill=0)
-    box(d, k, 100, 46, 142, 92, 3, fill=0)
-    box(d, k, 50, 100, 92, 148, 3, fill=0)
-    box(d, k, 100, 100, 142, 148, 3, fill=0)
-
-
-def bubble(d, k):
-    box(d, k, 28, 40, 164, 128, 24)
-    poly(d, k, [(56, 120), (90, 120), (48, 164)])
-    for x in (66, 96, 126):
-        circle(d, k, x, 84, 9, fill=0)
-
-
 def hourglass(d, k):
     box(d, k, 46, 30, 146, 44, 5)
     box(d, k, 46, 148, 146, 162, 5)
@@ -588,30 +573,9 @@ def reroll(d, k):
     arrow_arc(d, k, C, C, 52, 20, 160, 13, head=18)
 
 
-def grass(d, k):
-    """Blades of grass bending a little, on a strip of ground."""
-    for x, h, lean in ((46, 70, -14), (70, 104, -8), (94, 86, 4), (118, 112, 10), (142, 78, 16)):
-        top = (x + lean, 150 - h)
-        poly(d, k, [(x - 10, 150), (x + 10, 150), ((x + top[0]) / 2 + 6, 150 - h / 2), top, ((x + top[0]) / 2 - 2, 150 - h / 2)])
-    box(d, k, 30, 146, 162, 162, 7)
-
-
-def fish(d, k):
-    d.ellipse((46 * k, 72 * k, 136 * k, 124 * k), fill=255)
-    poly(d, k, [(128, 98), (164, 70), (156, 98), (164, 126)])
-    circle(d, k, 72, 92, 6, fill=0)
-
-
 def rewind(d, k):
     poly(d, k, [(96, 56), (96, 136), (36, 96)])
     poly(d, k, [(158, 56), (158, 136), (98, 96)])
-
-
-def tombstone(d, k):
-    d.pieslice((52 * k, 34 * k, 140 * k, 122 * k), 180, 360, fill=255)
-    box(d, k, 52, 78, 140, 156)
-    box(d, k, 36, 152, 156, 166, 4)
-    glyph(d, k, "RIP", 26, y=104, fill=0)
 
 
 def top_hat(d, k):
@@ -690,6 +654,68 @@ def flask(d, k):
         circle(d, k, x, y, r, fill=0)
 
 
+
+def necklace(d, k):
+    """(27.11) Pearl Diver: five pearls in a row, strung on a hanging string (5 in a row)."""
+    def on_string(t):
+        return 26 + t * 140, 54 + 62 * math.sin(math.pi * t)
+    stroke(d, k, [on_string(t / 40) for t in range(41)], 5)
+    pearls = [on_string(0.5 + (n - 2) * 0.2) for n in range(5)]
+    for x, y in pearls:
+        circle(d, k, x, y + 4, 15.5, fill=0)                    # a gap round each pearl
+    for x, y in pearls:
+        circle(d, k, x, y + 4, 12.5)
+
+
+def dominoes(d, k):
+    """(27.11) Domino Effect: four tiles falling one into the next, the pips cut out."""
+    def tile(cx, cy, angle, pips):
+        a = math.radians(angle)
+        ca, sa = math.cos(a), math.sin(a)
+        corners = [(-13, -34), (13, -34), (13, 34), (-13, 34)]
+        poly(d, k, [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in corners])
+        for px, py in [(0, -2)] + pips:
+            if (px, py) == (0, -2):
+                line(d, k, [(cx - 9 * ca - py * sa, cy - 9 * sa + py * ca),
+                            (cx + 9 * ca - py * sa, cy + 9 * sa + py * ca)], 3, fill=0)
+                continue
+            circle(d, k, cx + px * ca - py * sa, cy + px * sa + py * ca, 3.6, fill=0)
+    tile(144, 92, 0, [(0, -20), (0, 16)])
+    tile(112, 100, -24, [(-5, -22), (5, -16), (0, 18)])
+    tile(80, 116, -50, [(-5, -22), (5, -16), (-5, 14), (5, 22)])
+    tile(56, 138, -76, [(0, -20), (-5, 14), (5, 22)])
+
+
+def plush_shield(d, k):
+    """(27.11) Bodyguard: the Mascot's teddy (head, ears, body) behind a shield."""
+    circle(d, k, 76, 70, 32)
+    circle(d, k, 50, 44, 13)
+    circle(d, k, 102, 44, 13)
+    d.ellipse((44 * k, 92 * k, 108 * k, 164 * k), fill=255)
+    circle(d, k, 64, 66, 5, fill=0)
+    circle(d, k, 88, 66, 5, fill=0)
+    d.ellipse((68 * k, 76 * k, 84 * k, 88 * k), fill=0)
+    big = [(130, 72), (170, 84), (166, 128), (130, 166), (94, 128), (90, 84)]
+    poly(d, k, [(x + (x - 130) * 0.16, y + (y - 118) * 0.16) for x, y in big], fill=0)   # a gap round the shield
+    poly(d, k, big)
+    poly(d, k, [(130, 88), (156, 96), (153, 124), (130, 150)], fill=0)
+
+
+def castle(d, k):
+    """(27.11) Fortress: a keep with battlements, a gate and two arrow slits."""
+    box(d, k, 46, 70, 146, 160)
+    for x in range(46, 146, 25):
+        box(d, k, x, 50, x + 15, 74)
+    box(d, k, 30, 96, 52, 160)
+    box(d, k, 140, 96, 162, 160)
+    for x in (30, 42, 140, 152):
+        box(d, k, x, 84, x + 10, 98)
+    d.pieslice((76 * k, 106 * k, 116 * k, 146 * k), 180, 360, fill=0)
+    box(d, k, 76, 126, 116, 160, fill=0)
+    box(d, k, 64, 86, 72, 106, 3, fill=0)
+    box(d, k, 120, 86, 128, 106, 3, fill=0)
+
+
 SYMBOLS = {
     "new_in_town": house, "royal_flush": crown, "shattered_expectations": prism, "mother_knows_less": mushroom,
     "chill_out": snowflake, "quality_control": gear, "lights_out": flower, "showtime": note, "every_beat": heart,
@@ -701,16 +727,17 @@ SYMBOLS = {
     "memory_like_an_elephant": cards, "number_cruncher": grid, "the_big_one": pearl, "gamble_addict": wheel,
     "sudoku_addict": starred(small_grid), "encore": starred(note, cx=150, cy=150, r=24),
     "untouchable": shield, "close_shave": heart_outline, "pest_control": skull,
-    "is_this_your_job_now": number_plate("10K"), "dragon_hoard": banknote, "know_thy_enemy": book, "shopaholic": bag, "pacifist": no_gun,
+    "is_this_your_job_now": number_plate("7.5K"), "dragon_hoard": banknote, "know_thy_enemy": book, "shopaholic": bag, "pacifist": no_gun,
     "old_faithful": pistol, "side_effects": flask,
     "slippery": crown, "light_footed": prism, "allergy_free": mushroom, "ice_skater": snowflake,
-    "zero_defects": gear, "sixth_sense": flower, "perfect_pitch": note, "heartless": broken_heart,
+    "zero_defects": gear, "sixth_sense": flower, "heartless": broken_heart,
     "nothing_left_to_lose": three_hearts, "untouched_by_the_void": eclipse,
     "i_have_a_life_too": briefcase, "unemployed": broken_briefcase,
-    "window_shopper": window, "small_talk_champion": bubble, "fell_for_it": abyss, "speedrunner": hourglass,
+    "fell_for_it": abyss, "speedrunner": hourglass,
     "the_house_always_wins": dice, "tactical_retreat": flag, "bullet_sponge": target, "zero_balance": zero_coin,
-    "just_one_more_reroll": reroll, "touch_grass": grass, "small_fry": fish, "deja_vu": rewind,
-    "skill_issue": tombstone, "fashionably_late": top_hat,
+    "just_one_more_reroll": reroll, "deja_vu": rewind, "fashionably_late": top_hat,
+    # (27.11) the new ones (Perfect Pitch, Touch Grass, Small Fry, Window Shopper, Small Talk, Skill Issue are gone)
+    "pearl_diver": necklace, "domino_effect": dominoes, "bodyguard": plush_shield, "fortress": castle,
 }
 
 

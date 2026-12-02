@@ -5,13 +5,18 @@
 # hit (and only while it is there): the copies are pictures, your bullets fly through them.
 # Here: where they are, how they fade, who shoots and the drawing (all 4 - Combat doesn't draw the boss in F4);
 # void_fight.py moves the real boss and says when it can be hit.
+# (01.12, Filip) They all wear theatre masks - four kinds (screaming, grinning, weeping, still). Each time they come
+# back the copies all wear one kind and the real one another: the odd one out is the one to shoot (pictures
+# void_boss_f4_<mask>_idle1..4, tools/make_void_boss.py).
 
 import math
 import random
 
 import pygame
 
+from game.combat import sprites as FIGHT_SPRITES
 from game.combat.song.emitters import bullet
+from game.lib import sprites as SPR
 from game import difficulty as DIFF
 
 BODIES = 4                        # the real one + 3 copies
@@ -25,6 +30,9 @@ FADE = 36                         # ... fade out / in this long (in between: new
 EDGE = 100                        # px: they stay this far inside the arena (your bullets must reach them)
 SOLID = 0.6                       # the real one can be hit when it's at least this much there
 SHADOW = (150, 150, 162)          # the real one's shadow (the Pale World is white)
+MASKS = ("scream", "grin", "weep", "still")   # (01.12) void_boss_f4_<mask>_idle1..4
+IDLE_POSES = 4                    # _idle1 .. _idle4 (each body a frame apart, so they don't move as one)
+IDLE_FRAMES = 15                  # (01.12, Filip: was 6 - too quick) frames per idle picture
 
 # the shots (F4's own attacks were these - spiral, a burst of 3, a sprinkler - now each from a random body; about
 # as many bullets as the boss alone shot, since it used one attack at a time)
@@ -49,6 +57,7 @@ class VoidCopies:
         self.timer = 0
         self.stage, self.left = "out", FADE                        # at first: it fades from where it stood
         self.shooting = []                                         # [(body, pattern, frames left, its own state)]
+        self.pick_masks()
 
     # --- moving and fading ----------------------------------------------------------------------------------
     def update(self, player_pos):
@@ -79,8 +88,13 @@ class VoidCopies:
         else:
             self.stage, self.left = "stay", STAY
 
+    def pick_masks(self):
+        """(01.12) The copies' mask and the real one's - never the same."""
+        self.copy_mask, self.real_mask = random.sample(MASKS, 2)
+
     def come_back_elsewhere(self):
-        """New places: the rhombus turned somewhere else, and who stands where - mixed up."""
+        """New places: the rhombus turned somewhere else, and who stands where - mixed up; new masks."""
+        self.pick_masks()
         self.turn += random.uniform(0.6, math.tau - 0.6)
         random.shuffle(self.places)
         for body, place in zip(self.bodies, self.places):
@@ -145,10 +159,19 @@ class VoidCopies:
                       pattern["damage"], None)
 
     # --- drawing --------------------------------------------------------------------------------------------
+    def body_picture(self, i):
+        """(01.12) Body i's picture now (0 = the real one: the odd mask); None = not drawn."""
+        mask = self.real_mask if i == 0 else self.copy_mask
+        frame = (self.timer // IDLE_FRAMES + i) % IDLE_POSES + 1
+        return SPR.pixel(f"{FIGHT_SPRITES.BOSS_FOLDER}/void_boss_f4_{mask}_idle{frame}", FIGHT_SPRITES.PIXEL_SCALE)
+
     def draw(self, screen, boss):
-        """All 4 look just like the boss, fading together; only the real one has a shadow."""
+        """All 4 look just like the boss (but for the mask), fading together; only the real one has a shadow."""
         alpha = int(255 * self.shown)
         if alpha <= 0:
+            return
+        if self.body_picture(0) is not None:
+            self.draw_pictures(screen, boss, alpha)
             return
         r = boss.width
         picture = pygame.Surface((r * 2 + 4, int(r * 2.6)), pygame.SRCALPHA)
@@ -160,3 +183,20 @@ class VoidCopies:
                 pygame.draw.ellipse(picture, SHADOW + (alpha,), shadow)
             pygame.draw.circle(picture, tuple(boss.color[:3]) + (alpha,), (r + 2, r + 2), r)
             screen.blit(picture, (int(x) - r - 2, int(y) - r - 2))
+
+    def draw_pictures(self, screen, boss, alpha):
+        """(01.12) The masked bodies; the real one's picture is also where your bullets hit it (its mask)."""
+        r = boss.width
+        shadow = pygame.Surface((int(r * 1.8), int(r * 0.6)), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, SHADOW + (alpha,), shadow.get_rect())
+        for i, (x, y) in enumerate(self.bodies):
+            picture = self.body_picture(i)
+            if i == 0 and not self.shadowless:
+                screen.blit(shadow, shadow.get_rect(center=(int(x), int(y + r * 0.95))))
+            rect = picture.get_rect(center=(int(x), int(y)))
+            if i == 0:
+                boss.sprite_mask = (FIGHT_SPRITES._mask(picture), rect.left - boss.x, rect.top - boss.y)
+            if alpha < 255:
+                picture = picture.copy()
+                picture.set_alpha(alpha)
+            screen.blit(picture, rect)

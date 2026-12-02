@@ -51,6 +51,7 @@ CRACK_WIDTH = 12               # px from the crack's line that it hurts
 BLIZZARD_SIGHT = 230           # px you can see around you in a snowstorm (boss arena)
 CAMERA_EASE = 0.12            # (8.11) big rooms: how fast the camera follows you (share per frame)
 ARROW_COLOR = (200, 40, 40)   # (8.11) big rooms: arrows at the screen edge pointing at enemies you can't see
+NO_ARROWS_VOID = ("silence", "enter")   # (24.11, Filip) the Void before it comes in: no arrow to it
 RAIN_WARNING = (255, 120, 90)  # (8.11) the marks where a row of bullets will come in from a wall
 RAIN_MARK = 40                 # px long
 FIREFLY_SPEED = 9              # (8.11) Firefly Jar: how fast its fireflies fly
@@ -75,6 +76,11 @@ def reach_far(bullets):
         if keeps_own_reach(p):
             continue
         p.range = max(p.range, HARD_BOSS_REACH)
+
+
+NOT_ON_WIN_SCREEN = {"bloom_copy"}   # (01.12, Filip) Night Bloom's copies are not listed as defeated
+GAME_OVER_LIGHT, GAME_OVER_DARK = (255, 255, 255), (0, 0, 0)    # (26.11) "Game Over": on dark / on bright floors
+GAME_OVER_BRIGHT = 140                                          # brighter than this behind the text = black text
 
 
 def explosion_look(effect):
@@ -153,6 +159,9 @@ class Combat:
         self.feats = set()            # sigil feats done in this fight, e.g. "firefly_dash" (Game.after_fight_sigils)
         self.pending_bullets = []     # death attacks waiting to go off ([frames left, bullets, pos, size])  # Atom: small explosions waiting to go off ([frames left, pos, effect, type, effects])
         self.decoy = None             # Mascot Plush: dropped on the first frame (the enemies are known by then)
+        self.best_blast = 0           # (26.11) Domino Effect: most enemies one explosion killed (not spawned ones)
+        self.fortress = None          # (26.11) Fortress: the small room in the middle (rooms.py "room"), if there is one
+        self.left_fortress = False    # ... and whether the player has stepped out of it
         self.decoy_image = getattr(assets, "decoy_img", None)
         self.darkness = Darkness()      # (8.11) Night Bloom's dark arena (darkness.py)
         self.song = None                # (10.11) a song fight (the Mascot): song/fight.py - set by Game
@@ -171,6 +180,8 @@ class Combat:
                 e.x, e.y = e.x * w / sw, e.y * h / sh
         self.walls, start = ROOMS.make_obstacles(biome, (w, h))
         self.player.x, self.player.y = start                  # the middle, or next to a pillar standing there
+        inner = [wall["rect"] for wall in self.walls if wall.get("layout") == "room"]
+        self.fortress = inner[0].unionall(inner[1:]) if inner else None
         for _ in range(3):
             for e in self.enemies:
                 self.push_out_of_walls(e)
@@ -204,6 +215,8 @@ class Combat:
             self.view.blit(self.screen, (0, 0), pygame.Rect(cx, cy, sw, sh))
         else:
             self.draw_view_through_lens(cx, cy, zoom, turn)
+        if self.void and self.void.state in NO_ARROWS_VOID:
+            return
         for e in self.enemies:
             if getattr(e, "hidden", False):
                 continue
@@ -328,6 +341,8 @@ class Combat:
         if self.darkness.update(self.arena.get("darkness"), self.player, self.screen.get_size(), self.timer):
             self.thunder()
         self.player.move(keys, self.screen)
+        if self.fortress and not self.fortress.collidepoint(self.player.x, self.player.y):
+            self.left_fortress = True
         self.walls = getattr(self, "walls", [])
         for wall in self.walls[:]:                      # ice walls melt / break (room walls stay, crates break)
             if wall.get("solid"):
@@ -536,6 +551,7 @@ class Combat:
             self.enemy_projectiles.extend(proj)
             enemies = self.within_product_limits(enemies)
             for e in enemies:
+                e.spawned = True                                # (26.11) made in the fight: not for Domino Effect
                 if getattr(e, "belt_entry", False):
                     self.put_on_belt(e)                         # (8.11) a product comes in at the start of a belt
             self.enemies.extend(enemies)
@@ -550,7 +566,10 @@ class Combat:
             if enemy.new_walls:                             # Frost Golem's ice walls
                 self.walls.extend(enemy.new_walls)
                 enemy.new_walls = []
-                self.sfx.play("explosion")
+                self.sfx.play("golem_walls" if "golem_walls" in self.sfx.sfx else "explosion")   # (01.12, Filip)
+            for name in enemy.new_sounds:                   # (01.12) an attack's own "sound" (Frost Golem's line)
+                self.sfx.play(name)
+            enemy.new_sounds = []
             self.push_out_of_walls(enemy)
             if enemy.phase_event:                           # a boss changed phase (7.11): a breath, a flash
                 enemy.phase_event = False
@@ -1183,6 +1202,8 @@ class Combat:
             self.pending_bullets.append([DEATH_ATTACK_DELAY, projectiles, (enemy.x, enemy.y), enemy.width, blast])
         elif projectiles:                # its death attack: a short warning (pulsing ring) first, then the bullets
             self.pending_bullets.append([DEATH_ATTACK_DELAY, projectiles, (enemy.x, enemy.y), enemy.width])
+        for e in enemies_spawn:
+            e.spawned = True                                    # (26.11) made in the fight: not for Domino Effect
         self.enemies.extend(enemies_spawn)
         self.enemies.remove(enemy)
         drops = [] if getattr(enemy, "no_drops", False) else self.enemy_db.roll_drops(enemy)
@@ -1192,6 +1213,8 @@ class Combat:
     def remember_defeated(self, enemy, drops):
         """(11.11) For the win screen's table: one row per kind of enemy (how many, its gold, its drops)."""
         name = getattr(enemy, "name", "?")
+        if name in NOT_ON_WIN_SCREEN:
+            return
         row = self.defeated.get(name)
         if row is None:
             title = getattr(enemy, "boss_name", None) or name.replace("_", " ").title()
@@ -1284,6 +1307,8 @@ class Combat:
                 continue
             if enemy.draw(self.screen):
                 self.kill_enemy(enemy)
+        if self.core:
+            self.core.draw_over(self.screen)                # (01.12) the heart's veins: over you (you walk behind them)
         self.draw_bullets()                                 # (13.11) over the enemies (and you)
         if OPT.get("damage_numbers"):
             self.damage_numbers.draw(self.screen)
@@ -1391,8 +1416,13 @@ class Combat:
 
             # died = Game Over; (19.11, Filip) ran away / an ending: nothing (the old "CLICK" flashed for a frame)
             if getattr(self, "player_died", False):
-                end_text = self.font_heavy["giant"].render("Game Over", True, (255,255,255))
-                self.screen.blit(end_text, (self.screen.get_width()/2 - end_text.get_width()/2, self.screen.get_height()/2 - end_text.get_height()/2))
+                # (26.11, Filip) white on dark floors, black on bright ones (judged by what is behind the text)
+                probe = self.font_heavy["giant"].render("Game Over", True, GAME_OVER_LIGHT)
+                rect = probe.get_rect(center=(self.screen.get_width() / 2, self.screen.get_height() / 2))
+                behind = pygame.transform.average_color(self.screen, rect.clip(self.screen.get_rect()))
+                colour = GAME_OVER_DARK if WIN.brightness(behind) > GAME_OVER_BRIGHT else GAME_OVER_LIGHT
+                end_text = probe if colour == GAME_OVER_LIGHT else self.font_heavy["giant"].render("Game Over", True, colour)
+                self.screen.blit(end_text, rect)
 
     def zap(self, effect, enemy_hit, reach=None):
         """A chain of lightning from enemy_hit: effect = [jumps, share of the damage, damage].
@@ -1517,18 +1547,22 @@ class Combat:
         w = exp_effect[0]
         
         if enemy_hit != "player" and len(e) > 0:
-            
+            blast_kills = 0                              # (26.11) Domino Effect
             for enemy in e:
 
                 dx = enemy.x - pos[0]
                 dy = enemy.y - pos[1]
                 dist = math.sqrt(dx*dx + dy*dy)
+                body = FIGHT_SPRITES.body_hit(enemy, pos[0], pos[1], w)   # (25.11) a boss: its drawn body
 
-                if dist <= w + enemy.width*0.5:
+                if (dist <= w + enemy.width*0.5) if body is None else body:
                     enemy.take_damage(exp_effect[2]*exp_effect[1],copy.deepcopy(effects))
 
                     if enemy.hp <= 0:
                         self.kill_enemy(enemy)
+                        if enemy not in self.enemies and not getattr(enemy, "spawned", False):
+                            blast_kills += 1
+            self.best_blast = max(self.best_blast, blast_kills)
 
         elif enemy_hit == "player":
             dx = self.player.x - pos[0]

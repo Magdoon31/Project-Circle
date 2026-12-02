@@ -5,8 +5,9 @@ from game.bestiary.data import ENTRY, stages_for
 
 
 class BestiaryProgress:
-    def __init__(self, counters):
+    def __init__(self, counters, droppers=None):
         self.counters = counters               # the save's counters dict (Game's - it changes with the save)
+        self.droppers = droppers               # (01.12) ids of the enemies that drop something (None = all do)
 
     @property
     def data(self):
@@ -24,7 +25,11 @@ class BestiaryProgress:
 
     def knows(self, entry_id, stage):
         """Is this much of the entry open yet (STAGES: name / lore / drops)?"""
-        return self.kills(entry_id) >= stages_for(entry_id)[stage]
+        return self.kills(entry_id) >= self.needed(entry_id, stage)
+
+    def needed(self, entry_id, stage):
+        """(01.12) How many defeats open this much of the entry (one that drops nothing: its drops after 5)."""
+        return stages_for(entry_id, self.droppers is None or entry_id in self.droppers)[stage]
 
     def complete(self):
         """(13.11) Everything about everything (the Know Thy Enemy achievement)."""

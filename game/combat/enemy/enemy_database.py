@@ -137,13 +137,13 @@ class EnemyDB:
 
             # ASSEMBLY LINE's machines (8.11, Factory boss): stand at the top, put products on the belts; while one
             # stands the core can't be hurt. _1 = small toys, _2 = + turrets and bomb crates, _3 = everything, faster
-            "assembly_machine_1": [0,0,500,42,"enemy",0,60,0,150,"mechanical","random_normal",
+            "assembly_machine_1": [0,0,500,56,"enemy",0,60,0,150,"mechanical","random_normal",
                 {"spawn": {"enemy_name": ["scrap_beetle", "line_soldier"], "amount": 1, "belt": True, "no_drops": True, "fade": [30, 30, 0.85], "cooldown": 3.0, "last_used": -150}}],
 
-            "assembly_machine_2": [0,0,500,42,"enemy",0,60,0,150,"mechanical","random_normal",
+            "assembly_machine_2": [0,0,500,56,"enemy",0,60,0,150,"mechanical","random_normal",
                 {"spawn": {"enemy_name": ["line_beetle", "belt_turret", "bomb_crate", "bomb_crate"], "amount": 1, "belt": True, "no_drops": True, "fade": [30, 30, 0.85], "cooldown": 2.6, "last_used": -150}}],
 
-            "assembly_machine_3": [0,0,420,42,"enemy",0,60,0,150,"mechanical","random_normal",
+            "assembly_machine_3": [0,0,420,56,"enemy",0,60,0,150,"mechanical","random_normal",
                 {"spawn": {"enemy_name": ["belt_turret", "bomb_crate", "bomb_crate", "scrap_beetle"], "hard_only": ["scrap_beetle"], "unfaded": ["scrap_beetle"], "amount": 1, "belt": True, "no_drops": True, "fade": [30, 30, 0.85], "cooldown": 2.4, "last_used": -150}}],
 
             # ... and what they make (no gold, nothing drops): small toys walk at you, turrets and crates just ride
@@ -213,7 +213,7 @@ class EnemyDB:
 
             # NIGHT BLOOM's copies (8.11, Garden boss, phase 3-4): look like it, don't shoot; pop into a small ring when hit
             # (hit the real one first and they just vanish)
-            "bloom_copy": [0,0,1,60,"enemy",1.0,0,0,0,"plant","random_normal",
+            "bloom_copy": [0,0,1,90,"enemy",1.0,0,0,0,"plant","random_normal",
                 {"death_spiral": {"damage": 400, "cooldown": 0, "last_used": 0, "width": 12, "speed": 6, "range": 3000, "bullets": 8, "effects": {}, "type": ["spore"]}}],
 
 
@@ -227,16 +227,11 @@ class EnemyDB:
             "skeleton": [0,0,2330,23,"enemy",4.2,2510,30,25,"undead","to_player_normal",
                       {}],
 
-            "mecha-skeleton": [0,0,3000,35,"boss",2.5,100,400,8,"undead","random_normal",
-                      {"basic": {"damage": 40, "cooldown": 2.6, "last_used": 0, "width": 28, "speed": 10, "range": 2000, "effects": {"homing":[1],"burn":[120,4]}, "type":["missile_red"]},
-                       "mine": {"damage": 50, "radius": 50, "cooldown": 1.7, "last_used": 0, "width": 25, "exp_time": 5.0, "effects": {"binded":[90,0.75]}, "type": ["mine_red"]},
-                       "spawn": {"enemy_name":"skeleton","amount" : 2,"cooldown": 4.9, "last_used": 0},
-                       "shotgun":{"damage": 25, "cooldown": 0.8, "last_used": 0, "width": 10, "speed": 8, "range": 2000, "recoil": 60, "bullets": 4, "effects": {"burn":[120,4]}, "type":["normal_red"]}}],
-
-            "guard": [0,0,8200,22,"enemy",2.2,3340,90,100,"human","to_player_normal",
+            # (24.11) guard 22 -> 28, fly 18 -> 22: their sprites grew (14x14, 11x11)
+            "guard": [0,0,8200,28,"enemy",2.2,3340,90,100,"human","to_player_normal",
                       {}],
 
-            "fly": [0,0,1940,18,"enemy",4.8,2510,30,50,"animal","to_player_normal",
+            "fly": [0,0,1940,22,"enemy",4.8,2510,30,50,"animal","to_player_normal",
                       {"death_spiral": {"damage": 1670, "cooldown": 0, "last_used": 0, "width": 15, "speed": 12, "range": 1600, "bullets": 8, "effects": {"poison":[180,835]}, "type":["spore"]}}],
 
             "generator": [0,0,4860,28,"enemy",0,840,120,50,"mechanical","random_normal",
@@ -252,7 +247,8 @@ class EnemyDB:
                 {"basic": {"damage": 5500, "cooldown": 2.6, "last_used": 0, "width": 16, "speed": 13, "range": 3500, "repeat": [3, 0.15], "effects": {}, "type":["bullet_red"]}}],
             "void_beetle": [0,0,9000,14,"enemy",5.2,6000,0,25,"mechanical","to_player_normal",
                 {"mine": {"damage": 7000, "radius": 80, "cooldown": 2.0, "last_used": 0, "width": 18, "exp_time": 3.5, "effects": {}, "type": ["mine_red"]}}],
-            "voidling": [0,0,10500,14,"enemy",2.4,7850,80,50,"void","to_player_normal",
+            # (24.11, Filip) voidling 14 -> 26: its sprite grew (13 x 15, with tentacles)
+            "voidling": [0,0,10500,26,"enemy",2.4,7850,80,50,"void","to_player_normal",
                 {"spawn": {"enemy_name":"voidling","amount" : 1,"cooldown": 4.5, "last_used": 0},
                  "death_spiral": {"damage": 5610, "cooldown": 0, "last_used": 0, "width": 12, "speed": 12, "range": 3000, "bullets": 3, "effects": {"confusion":[30,0.5]}, "type":["flower_pink"]}}],
 
@@ -284,7 +280,8 @@ class EnemyDB:
             # no warning) and leaves a small ring where it lands, 5-bullet shotgun. 2) slower, lobs slime that
             # bursts into a ring, calls 2 small slimes. 3) a triple hop (like the Firefly Queen, no landing ring, 0.35 s
             # between hops) with a ring after the 1st and 2nd hop + the shotgun + 1 small slime.
-            "slime_king": [960, 300, 600, 90, "boss", 2.4, 14, 40, 0, "mystical", "to_player",
+            # (24.11) slime_king 90 -> 104: his sprite grew (60 x 60, the body 53 px wide)
+            "slime_king": [960, 300, 600, 104, "boss", 2.4, 14, 40, 0, "mystical", "to_player",
                 {"dash": {"cooldown": 2.6, "last_used": -60, "dashes": 1, "windup": 40, "distance": 300, "dash_frames": 20,
                           "type": ["normal_green"],
                           "spiral": {"bullets": 8, "damage": 8, "speed": 6, "width": 14, "range": 3000, "effects": {}}},
@@ -294,7 +291,8 @@ class EnemyDB:
             # bullets). 1) a ball that bursts into 6 + a quick row at you (line). 2) drifts around, 4 spinning streams
             # (sprinkler). 3) a pulsing rainbow ring + a wall with a gap + the bursting ball again.
             # ~2000 HP = ~55 s at the Rainbow 1.0x weapon (36 DPS).
-            "prism": [960, 300, 2000, 52, "boss", 1.2, 30, 80, 0, "mystical", "random_normal",
+            # (25.11) prism 52 -> 76: its sprite grew (40 x 44, the prism ~34 px)
+            "prism": [960, 300, 2000, 76, "boss", 1.2, 30, 80, 0, "mystical", "random_normal",
                 {"split": {"damage": 30, "cooldown": 2.4, "last_used": -60, "width": 16, "speed": 8, "range": 3600, "effects": {},
                            "type": ["laser_red", "laser_yellow", "laser_green", "laser_blue", "laser_purple"],
                            "split": {"after": 50, "bullets": 6, "speed": 7, "damage": 20, "width": 11}},
@@ -308,23 +306,27 @@ class EnemyDB:
             # 2 s, then new guards (2 rounds in the phase). 3) leaps + bursts faster + a DNA line at you that bounces
             # off the walls (hard mode: and one straight back). Guards that are still alive stay. Drops the Flavoured
             # Candy (10%). 6000 HP = ~55 s of hitting at the Sugarwood 1.0x weapon (108 DPS) + killing the guards.
-            "shroom_mother": [960, 400, 6000, 80, "boss", 1.0, 90, 220, 0, "mystical", "random_normal",
+            # (26.11) shroom_mother 80 -> 100: her sprite grew (56 x 64, the cap 52 px wide)
+            "shroom_mother": [960, 400, 6000, 100, "boss", 1.0, 90, 220, 0, "mystical", "random_normal",
                 {"burst": {**{"bullets": 48, "speed": [5, 11], "decay": 0.988, "min_speed": 1.5, "damage": 70, "width": 13, "range": 6000, "effects": {}, "type": ["spore"]}, "cooldown": 3.5, "last_used": -120},
                  "leap": {"cooldown": 6.0, "last_used": 0, "up": 30, "air": 70, "land_damage": 120, "burst": {"bullets": 48, "speed": [5, 11], "decay": 0.988, "min_speed": 1.5, "damage": 70, "width": 13, "range": 6000, "effects": {}, "type": ["spore"]}}}],
+            # (27.11, Filip) its stomps (ice walls, ground crack) have stop_move [36, 18]: it swings its fists up, then slams.
+            # (27.11, Filip) in F2 / F3 its row of icicles ("line") too, a shorter swing: stop_move [24, 12].
+            # (01.12, Filip) the walls play ice_golem/freeze.mp3, its line "explosion" (an attack's own "sound").
             # FROST GOLEM (tundra, 3 phases, each different): 1) stomps - 3 ice walls rise in random spots (they stop
             # everything; your shots break them in 5 hits, they melt after 8 s) + a ground crack that runs at you and
             # throws icicles out to both sides. 2) the floor turns to ice (you slide) - pulsing ring + a quick row of
             # icicles. 3) a short snowstorm (3 s every 12 s: you only see around you) - everything at once, faster. ~19000 HP = ~75 s at the Tundra 1.0x weapon (324 DPS).
-            "frost_golem": [960, 300, 19000, 85, "boss", 1.2, 270, 360, 25, "mystical", "to_player",
-                {"ice_walls": {"count": 3, "hits": 5, "life": 8, "long": 200, "thick": 44, "cooldown": 5.0, "last_used": -180},
-                 "ground_crack": {"cooldown": 3.0, "last_used": -60, "speed": 16, "length": 1600, "every": 120, "bullets": {"damage": 250, "speed": 6, "width": 13, "range": 5000, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue"]}}}],
+            "frost_golem": [960, 300, 19000, 100, "boss", 1.2, 270, 360, 25, "mystical", "to_player",
+                {"ice_walls": {"count": 3, "hits": 5, "life": 8, "long": 200, "thick": 44, "cooldown": 5.0, "last_used": -180, "stop_move": [36, 18]},
+                 "ground_crack": {"cooldown": 3.0, "last_used": -60, "stop_move": [36, 18], "speed": 16, "length": 1600, "every": 120, "bullets": {"damage": 250, "speed": 6, "width": 13, "range": 5000, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue"]}}}],
             # ASSEMBLY LINE (factory, 8.11): a core at the top of a factory hall with conveyor belts across it. It can't
             # be hurt while its machines stand (def 150; they put toys / turrets / bomb crates on the belts - fewer toys once a phase lasts 30 s);
             # phases 33/33/33 %; break them -> the core is open for 16.5% of its HP, then sealed 2 s, then new machines
             # (2 rounds a phase); at most 2 turrets at once;
             # phase 3: vents in the bottom edge shoot up (no hiding down there); the side nozzles: one belt at a time. 1) 2 machines, small toys. 2) + turrets and bomb crates,
             # nozzles in the walls shoot along a belt. 3) 3 machines, faster belts that turn round, nozzles, a spiral.
-            "assembly_line": [960, 175, 9000, 70, "boss", 0, 270, 380, 25, "mechanical", "to_player",
+            "assembly_line": [960, 175, 9000, 100, "boss", 0, 270, 380, 25, "mechanical", "to_player",
                 {"spawn": {"enemy_name": "assembly_machine_1", "amount": 2, "guards": True, "replace": True,
                            "at": [[0.2, 0.17], [0.8, 0.17]], "open_damage": 0.165, "rebuild": 2.0, "color": [150, 150, 165], "cooldown": 1.0, "last_used": -60},
                  "line": {"damage": 270, "cooldown": 2.6, "last_used": -30, "width": 13, "speed": 14, "range": 4000, "bullets": 4, "every": 5, "effects": {}, "type": ["bullet_red"]}}],
@@ -334,7 +336,7 @@ class EnemyDB:
             # safe lanes, spinning petals, thrown lanterns (they light up, then burst). 3) phase 1 + it splits into
             # copies (the real one casts a shadow). 4) everything; no seeds, but your own light is as big as a seed's, and lightning flickers
             # nearly all the time (the storm is there from phase 1, rarely). Rows from the walls are shown 0.75 s before.
-            "night_bloom": [960, 300, 75000, 60, "boss", 1.0, 810, 1300, 50, "plant", "random_normal",
+            "night_bloom": [960, 300, 75000, 90, "boss", 1.0, 810, 1300, 50, "plant", "random_normal",
                 {"spiral": {"damage": 600, "cooldown": 2.6, "last_used": -60, "width": 13, "speed": 5, "range": 5000, "bullets": 16, "effects": {}, "type": ["spore"]},
                  "basic": {"damage": 650, "cooldown": 1.8, "last_used": -30, "width": 14, "speed": 9, "range": 5000, "repeat": [3, 0.2], "effects": {}, "type": ["flower_white"]}}],
             # MILO (the Core, 10.11, the last boss of the normal game): the fight itself is game/combat/core_fight.py -
@@ -348,7 +350,7 @@ class EnemyDB:
             # Its phases (F1-F3 ~17% each, then the checkpoint at 50%, F4 and F5 25% each) are what the system cut away: F1 Slime King / Prism, F2 Shroom Mother / Frost Golem,
             # F3 the Factory (belts), F4 Night Bloom in the Pale World (copies), F5 everything; then the interlude and
             # the end (not on the HP bar). ~4 min of F1-F5 at the Void's 1.0x weapon (8748 DPS, def 50).
-            "void_boss": [1920, 900, 950000, 70, "boss", 1.4, 7290, 6000, 50, "void", "random_normal",
+            "void_boss": [1920, 900, 950000, 120, "boss", 1.4, 7290, 6000, 50, "void", "random_normal",
                 {"throw": {"radius": 80, "recoil": 120, "damage": 6500, "width": 18, "exp_type": "", "cooldown": 3.0,
                            "last_used": -90, "fly_time": 1.1, "effects": {}, "type": ["ghost_bullet"],
                            "ring": {"bullets": 10, "speed": 6, "damage": 5000, "width": 12}},
@@ -393,7 +395,7 @@ class EnemyDB:
                     "edge_rain": {"warn": 45, "cooldown": 5.5, "last_used": -120, "sides": ["left", "right"], "spacing": 64, "gaps": 2, "gap": 190, "speed": 4, "damage": 500, "width": 13, "range": 6000, "effects": {}, "type": ["flower_white"]},
                     "sprinkler": {"damage": 450, "cooldown": 5.5, "last_used": -200, "width": 13, "speed": 7, "range": 5000, "streams": 4, "duration": 1.67, "every": 6, "turn": 12, "effects": {}, "type": ["flower_pink"]},
                     "throw": {"radius": 100, "recoil": 260, "damage": 500, "width": 18, "exp_type": "", "cooldown": 3.8, "last_used": -90, "fly_time": 1.0, "light": 230, "effects": {}, "type": ["flower_orange"]}}},
-                {"at": 0.62, "color": [170, 210, 240], "hard_set": {"shadow_alpha": 110}, "arena": {"darkness": {"light": 130, "fog": 0.92, "seed": {"every": 300, "life": 600, "time": 420, "player": 360, "boss": 220, "spots": 4, "spot_r": 180}, "storm": {"every": 300, "flicker": [4, 3, 6], "fade": 24}}}, "attacks": {
+                {"at": 0.62, "color": [170, 210, 240], "hard_set": {"shadow_alpha": 80}, "arena": {"darkness": {"light": 130, "fog": 0.92, "seed": {"every": 300, "life": 600, "time": 420, "player": 360, "boss": 220, "spots": 4, "spot_r": 180}, "storm": {"every": 300, "flicker": [4, 3, 6], "fade": 24}}}, "attacks": {
                     "spiral": {"damage": 600, "cooldown": 2.6, "last_used": -60, "width": 13, "speed": 5, "range": 5000, "bullets": 16, "effects": {}, "type": ["spore"]},
                     "basic": {"damage": 650, "cooldown": 1.8, "last_used": -30, "width": 14, "speed": 9, "range": 5000, "repeat": [3, 0.2], "effects": {}, "type": ["flower_white"]},
                     "decoys": {"copies": 3, "copy": "bloom_copy", "keep_away": 360, "cooldown": 8.0, "last_used": -30}}},
@@ -424,12 +426,12 @@ class EnemyDB:
                                     "cooldown": 2.6, "last_used": -90, "fly_time": 1.0, "repeat": [3, 0.3],
                                     "effects": {"slow": [90, 0.3]}, "type": ["normal_blue"]}}, "attacks": {
                     "pulse": {"damage": 250, "cooldown": 3.2, "last_used": -60, "width": 14, "speed": 7, "range": 8000, "bullets": 16, "pulse": [45, 15], "effects": {"weakness": [180, 0.25]}, "type": ["flower_blue"]},
-                    "line": {"damage": 250, "cooldown": 2.4, "last_used": -30, "width": 12, "speed": 15, "range": 4000, "bullets": 7, "every": 4, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue", "laser_blue"]}}},
+                    "line": {"damage": 250, "cooldown": 2.4, "last_used": -30, "stop_move": [24, 12], "sound": "explosion", "width": 12, "speed": 15, "range": 4000, "bullets": 7, "every": 4, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue", "laser_blue"]}}},
                 {"at": 0.4, "speed": 1.6, "color": [235, 245, 255], "arena": {"blizzard": [180, 720]}, "hard_arena": {"ice": True}, "attacks": {
-                    "ice_walls": {"count": 3, "hits": 5, "life": 8, "long": 200, "thick": 44, "cooldown": 4.0, "last_used": -60},
-                    "ground_crack": {"cooldown": 2.8, "last_used": 0, "speed": 16, "length": 1600, "every": 120, "bullets": {"damage": 250, "speed": 6, "width": 13, "range": 5000, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue"]}},
+                    "ice_walls": {"count": 3, "hits": 5, "life": 8, "long": 200, "thick": 44, "cooldown": 4.0, "last_used": -60, "stop_move": [36, 18]},
+                    "ground_crack": {"cooldown": 2.8, "last_used": 0, "stop_move": [36, 18], "speed": 16, "length": 1600, "every": 120, "bullets": {"damage": 250, "speed": 6, "width": 13, "range": 5000, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue"]}},
                     "pulse": {"damage": 250, "cooldown": 2.6, "last_used": -60, "width": 14, "speed": 7, "range": 8000, "bullets": 16, "pulse": [45, 15], "effects": {"weakness": [180, 0.25]}, "type": ["flower_blue"]},
-                    "line": {"damage": 250, "cooldown": 2.0, "last_used": -30, "width": 12, "speed": 15, "range": 4000, "bullets": 7, "every": 4, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue", "laser_blue"]}}}]},
+                    "line": {"damage": 250, "cooldown": 2.0, "last_used": -30, "stop_move": [24, 12], "sound": "explosion", "width": 12, "speed": 15, "range": 4000, "bullets": 7, "every": 4, "effects": {"slow": [90, 0.3], "weakness": [180, 0.25]}, "type": ["arrow_blue", "laser_blue"]}}}]},
             "shroom_mother": {"name": "Shroom Mother", "hard_tweaks": {"leap": {"burst": {"effects": {"poison": [180, 20]}}}}, "phases": [
                 {"at": 0.8, "speed": 2.2, "movement": "to_player", "color": [255, 170, 210],
                  "hard": {"sprinkler": {"damage": 70, "cooldown": 6.0, "last_used": -120, "width": 13, "speed": 6, "range": 6000,

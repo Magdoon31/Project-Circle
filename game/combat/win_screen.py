@@ -1,14 +1,19 @@
 # THE WIN SCREEN (11.11): after a won fight - the fight dimmed behind a panel in the biome's colour (faded; darkened
-# in bright biomes): "Victory", the gold counting up, "Flawless!!", a small table of the beaten enemies (a circle in
-# its colour - later a small sprite -, how many, the gold from them, the icons of what they dropped) and the new
+# in bright biomes): "Victory", the gold counting up, "Flawless!!", a small table of the beaten enemies (its picture -
+# 24.11; a circle in its colour if it has none -, how many, the gold from them, the icons of what they dropped) and the new
 # items popping out one by one.
+# (27.11, Filip) the panel is a picture: combat/objects/win_panel.png - a dark frame, stretched as a 9-slice and
+# multiplied by the panel's colour (tools/make_panels.py); without it the old rounded box.
 #   - one click skips the animations, the next one closes it (Game asks click()).
 # Combat collects what happened (Defeated rows) and gives the summary; here only the timing and the drawing.
 
 import pygame
 
-PANEL_W = 0.36                    # share of the screen's width (its height: as much as is in it)
-MARGIN = 24                       # px above the title and under the hint
+from game.lib import sprites as SPRITES
+
+PANEL_W = 0.40                    # share of the screen's width (its height: as much as is in it; 27.11: was 0.36)
+MARGIN = 48                       # px above the title and under the hint (27.11, Filip: more room - was 24)
+SIDE = 64                         # px from the panel's sides to the table (27.11: was 40)
 DIM = 150                         # how dark the fight behind gets (alpha)
 FADE_GREY = (120, 120, 128)       # the biome's colour is mixed with this (faded) ...
 FADE_SHARE = 0.55
@@ -22,7 +27,12 @@ POP_FRAMES = 14                   # an item's pop (grows, flashes)
 MIN_FRAMES = 30                   # it can't be closed earlier (a stray click while fighting)
 ICON = 64                         # px: a new item's icon
 SMALL_ICON = 30                   # px: a drop's icon in the table
-BODY = 13                         # px: an enemy's circle in the table
+BODY = 13                         # px: an enemy's circle in the table (no picture)
+ENEMY_ICON = 40                   # (24.11) px: an enemy's picture in the table (fits in this square)
+SPRITE_OF = {"bloom_copy": "night_bloom", "void_copy": "void_boss"}   # copies look like their boss
+PANEL_PICTURE = "combat/objects/win_panel"
+PANEL_SCALE = 3                   # one file pixel = 3 screen px
+PANEL_CORNER, PANEL_TILE = 12, 8  # file px: the corners as drawn; the edges and the middle repeat in 8 px tiles
 RARITY_COLOURS = {"common": (225, 225, 230), "medium": (120, 200, 255), "rare": (255, 205, 90)}
 FLAWLESS_COLOUR = (255, 230, 120)
 
@@ -79,8 +89,7 @@ class WinScreen:
         screen.blit(veil, (0, 0))
         panel = pygame.Rect(0, 0, int(w * PANEL_W), min(h - 40, self.height()))
         panel.center = (w // 2, h // 2)
-        pygame.draw.rect(screen, self.panel_colour, panel, 0, 16)
-        pygame.draw.rect(screen, mix(self.panel_colour, self.ink, 0.35), panel, 4, 16)
+        draw_panel(screen, panel, self.panel_colour, mix(self.panel_colour, self.ink, 0.35))
         y = self.draw_header(screen, panel)
         y = self.draw_table(screen, panel, y)
         self.draw_items(screen, panel, y)
@@ -91,7 +100,7 @@ class WinScreen:
         the hint)."""
         line = {name: line_height(font) for name, font in self.fonts.items()}
         header = line["title"] + 4 + line["big"] + (line["text"] if self.flawless else 0)
-        table = len(self.rows) * (max(SMALL_ICON, BODY * 2) + 8) + 30
+        table = len(self.rows) * (max(SMALL_ICON, ENEMY_ICON) + 8) + 30
         items = line["text"] + ICON + 14 + line["small"] if self.items else 0
         return MARGIN + header + table + items + 20 + line["small"] + MARGIN
 
@@ -105,15 +114,19 @@ class WinScreen:
 
     def draw_table(self, screen, panel, y):
         """Each kind of beaten enemy: its circle, x how many, the gold from it, the icons of its drops."""
-        left, right = panel.left + 40, panel.right - 40
-        line = max(SMALL_ICON, BODY * 2) + 8
+        left, right = panel.left + SIDE, panel.right - SIDE
+        line = max(SMALL_ICON, ENEMY_ICON) + 8
         for i, row in enumerate(self.rows):
             if self.timer < COUNT_FRAMES + ROW_FRAMES * i:
                 break
             cy = y + line // 2
-            pygame.draw.circle(screen, row.colour, (left + BODY, cy), BODY)
+            picture = enemy_icon(row.name)
+            if picture is not None:                               # (24.11, Filip) its picture
+                screen.blit(picture, picture.get_rect(center=(left + ENEMY_ICON // 2, cy)))
+            else:
+                pygame.draw.circle(screen, row.colour, (left + ENEMY_ICON // 2, cy), BODY)
             label = self.fonts["small"].render(f"{row.title}  x{row.count}", True, self.ink)
-            screen.blit(label, label.get_rect(midleft=(left + BODY * 2 + 12, cy)))
+            screen.blit(label, label.get_rect(midleft=(left + ENEMY_ICON + 12, cy)))
             gold = self.fonts["small"].render(f"{row.gold}$" if row.gold else "-", True, self.ink)
             gold_rect = gold.get_rect(midright=(right - (SMALL_ICON + 6) * max(1, len(row.drops)) - 10, cy))
             screen.blit(gold, gold_rect)
@@ -152,6 +165,38 @@ class WinScreen:
         img = self.fonts[font].render(words, True, colour)
         screen.blit(img, img.get_rect(midtop=(cx, top)))
         return top + img.get_height()
+
+
+_icons = {}
+
+
+def draw_panel(screen, rect, colour, border):
+    """(27.11) The panel picture in `colour` (a 9-slice), or the old rounded box when there is no picture."""
+    picture = SPRITES.nine_slice(PANEL_PICTURE, rect.size, PANEL_SCALE, PANEL_CORNER, PANEL_TILE, colour)
+    if picture is None:
+        pygame.draw.rect(screen, colour, rect, 0, 16)
+        pygame.draw.rect(screen, border, rect, 4, 16)
+        return
+    screen.blit(picture, picture.get_rect(center=rect.center))
+
+
+def enemy_icon(name):
+    """(24.11) An enemy's (or boss's) fight picture inside an ENEMY_ICON square: its drawn part only, its pixels kept
+    even (a whole number bigger, or smaller only when it doesn't fit). None = it has no picture."""
+    if name not in _icons:
+        base = SPRITE_OF.get(name, name)
+        raw = SPRITES.load(f"combat/enemies/{base}") or SPRITES.load(f"combat/bosses/{base}")
+        if raw is None:
+            _icons[name] = None
+        else:
+            box = raw.get_bounding_rect(min_alpha=1)
+            if box.width and box.height:
+                raw = raw.subsurface(box).copy()
+            w, h = raw.get_size()
+            k = ENEMY_ICON / max(w, h)
+            k = max(1, int(k)) if k >= 1 else k
+            _icons[name] = pygame.transform.scale(raw, (max(1, round(w * k)), max(1, round(h * k))))
+    return _icons[name]
 
 
 def line_height(font):

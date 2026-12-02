@@ -21,6 +21,7 @@ import random
 import pygame
 
 from game.combat import core_parts as PARTS
+from game.combat import sprites as FIGHT_SPRITES
 from game.combat.song.emitters import Spinner, bullet
 from game.combat.time_rewind import TimeRewind
 from game.menu import options as OPT
@@ -48,7 +49,6 @@ ORBIT_TURN = (0.006, 0.0067)      # radians per frame: walking round / going (sl
 PEEK_EVERY, PEEK_BEATS = 4, 1.5   # F3: every 4 beats he steps out from behind the heart for 1.5 beats
 PEEK_SIDE = math.radians(75)      # ... this far round from "right behind it" (the heart isn't between you then)
 PEEK_TURN = 0.045                 # radians per frame while stepping out (quick)
-PEEK_GLOW = (255, 240, 170)
 PEEK_ORBIT = 190                  # px from the heart while stepping out (closer than his usual walk)
 CRACK = {"speed": 12, "every": 10 ** 6, "bullets": None}   # (no bullets: the crack itself hurts - Combat)
 CRACKS_AT_ONCE = {1: 3}           # F2 (none in F4)
@@ -70,6 +70,11 @@ WHITE_FRAMES = 120                # the heart breaks: the screen goes dark this 
 END_COLOUR = (0, 0, 0)            # (12.11) black, like the Main ending after it (was white)
 MILO_COLOUR = (255, 196, 96)      # warm amber (redder every phase: EnemyDB.boss_info)
 HEART_COLOUR = (200, 30, 60)
+# (01.12, Filip) the heart's veins (up out of the arena, drawn over you: you walk behind them) and its stand (under it).
+# Offsets in art px from the heart's middle (its 64 x 64 picture is drawn round it; tools/make_milo.py)
+HEART_PICTURE_HALF = 32
+VEINS_BOTTOM = 14                 # the veins' bottom row = this row of the heart's picture (over its stacks' tops)
+STAND_AT = (-3, 14)               # the stand's top middle, from the heart's middle (under its tip)
 
 
 class CoreFight:
@@ -84,6 +89,8 @@ class CoreFight:
         self.bullet_info = bullet_info
         self.peace_gun = peace_gun                # the Peace Gun in hand: F5 ends with a talk about the Void
         self.heart = PARTS.Heart()
+        self.air = PARTS.HeartAir()               # (01.12) the draught it draws in on each beat
+        self.air_beat = 0
         self.subtitles = PARTS.Subtitles(font, OPT.volume("dialogue"))     # (11.11) Settings: dialogue volume
         self.state = "fight"                      # fight -> fall -> fake_win -> broken -> white -> (finished)
         self.phase = -1
@@ -106,6 +113,7 @@ class CoreFight:
         self.begged = False
         milo.undying = True                       # Combat never removes him; he "falls" here
         heart_enemy.guards = [milo]               # the heart is shielded while he stands
+        heart_enemy.core_heart = self.heart       # (01.12) its pictures: beat, shield, stopped, broken (sprites.py)
         heart_enemy.base_width = heart_enemy.width
         heart_enemy.color = HEART_COLOUR
         milo.color = MILO_COLOUR
@@ -134,6 +142,8 @@ class CoreFight:
         self.easy = combat.easy_mode                    # (12.11) "I Have a Job": fewer bullets
         self.sounds = []
         self.timer += 1
+        self.pose_milo(combat.player)
+        self.draw_in_air()
         if self.timer == 1 and self.state == "fight" and self.phase == -1:
             self.say("enter")
         if self.state == "fight":
@@ -231,6 +241,7 @@ class CoreFight:
     # --- attacks -----------------------------------------------------------------------------------------------
     def drop_mine(self):
         self.mines.append(PARTS.Mine((self.milo.x, self.milo.y), self.heart.beat + 4))
+        self.milo.shot_at = self.milo.attack_timer
 
     def shot(self, origin, angle, speed, kind):
         return bullet(*origin, angle, speed, 12, BULLET_KIND[kind], self.bullet_info, self.arena,
@@ -247,6 +258,7 @@ class CoreFight:
         a = math.atan2(player.y - self.milo.y, player.x - self.milo.x)
         speeds = BURST_SPEEDS[:DIFF.fewer(len(BURST_SPEEDS), self.easy)]
         combat.enemy_projectiles += [self.shot((self.milo.x, self.milo.y), a, speed, "burst") for speed in speeds]
+        self.milo.shot_at = self.milo.attack_timer    # (01.12) his _shoot picture (his hand out, glowing)
 
     def cracks(self, combat):
         """A few cracks run from the heart in random directions at once (they hurt to touch, no bullets)."""
@@ -431,15 +443,54 @@ class CoreFight:
     def peeking(self):
         return self.state == "fight" and self.phase == 2 and self.heart.beat < self.peek_until
 
+    def pose_milo(self, player):
+        """(01.12) Milo's picture: he turns to you; while time runs back he glitches (_rewind); fallen = lying."""
+        if self.state != "fight":
+            self.milo.sprite_pose = "fallen"           # (01.12, Filip) lying, reaching out to the heart
+            self.milo.look_left = self.centre[0] < self.milo.x
+            return
+        self.milo.look_left = player.x < self.milo.x
+        self.milo.sprite_pose = "rewind" if self.rewind.playing else None
+
+    def draw_in_air(self):
+        """(01.12, Filip) On each beat the heart draws in a little air (streaks flowing into it)."""
+        beat = math.floor(self.heart.beat)
+        if beat != self.air_beat and not self.heart.stopped:
+            self.air.gust(self.centre)
+        self.air_beat = beat
+        self.air.update()
+
+    def draw_stand(self, screen):
+        """(01.12) The heart's stand, on the floor under its tip."""
+        picture = FIGHT_SPRITES.object_pixel("milo_core_stand")
+        if picture:
+            s = FIGHT_SPRITES.ART_SCALE
+            x, y = self.heart_enemy.x + STAND_AT[0] * s, self.heart_enemy.y + STAND_AT[1] * s
+            screen.blit(picture, picture.get_rect(midtop=(int(x), int(y))))
+
+    def draw_over(self, screen):
+        """(01.12) Over you and Milo: the heart's veins, going up out of the arena (repeated to its top)."""
+        base = FIGHT_SPRITES.object_pixel("milo_core_veins")
+        up = FIGHT_SPRITES.object_pixel("milo_core_veins_up")
+        if not base:
+            return
+        s = FIGHT_SPRITES.ART_SCALE
+        left = int(self.heart_enemy.x - HEART_PICTURE_HALF * s)
+        top = int(self.heart_enemy.y + (VEINS_BOTTOM - HEART_PICTURE_HALF) * s) - base.get_height()
+        screen.blit(base, (left, top))
+        while up and top > 0:
+            top -= up.get_height()
+            screen.blit(up, (left, top))
+
     def draw_world(self, screen, layer):
-        """Under the bullets: the mines, Milo's glow when he steps out (F3), your ghost before / during a rewind."""
+        """Under the bullets: the heart's stand, the air it draws in, the mines, your ghost before / during a rewind."""
+        self.draw_stand(screen)
         layer.fill((0, 0, 0, 0))
         ghost = self.ghost
         if ghost:
             alpha = 120 if self.rewind.playing else 55                  # a subtle warning, clear while it plays
             pygame.draw.circle(layer, GHOST + (alpha,), (int(ghost[0]), int(ghost[1])), 25, 3)
-        if self.peeking:
-            pygame.draw.circle(layer, PEEK_GLOW + (110,), (int(self.milo.x), int(self.milo.y)), self.milo.width + 18)
+        self.air.draw(layer)                       # (01.12, Filip: no glow behind Milo when he steps out in F3)
         screen.blit(layer, (0, 0))
         for mine in self.mines:
             mine.draw(screen, self.heart.beat)

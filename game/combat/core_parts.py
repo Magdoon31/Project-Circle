@@ -52,6 +52,52 @@ class Heart:
         return 1 + HEART_PULSE * (1 - self.beat % 1) ** 3
 
 
+# --- (01.12, Filip) the heart draws in air on each beat: a light draught of short streaks flowing into it ---------
+AIR_STREAKS = (5, 8)             # streaks per beat
+AIR_FROM = (170, 270)            # px from the heart they start at
+AIR_TO = 95                      # ... and fade out at (its edge)
+AIR_SPEED = (2.0, 0.25)          # px per frame at first, + this much more every frame (pulled ever faster)
+AIR_LENGTH = (3, 6)              # streak length, in art pixels
+AIR_COLOUR = (226, 232, 244)
+AIR_ALPHA = 70                   # at most (a light draught)
+AIR_PIXEL = 4                    # drawn on the art pixel grid
+
+
+class HeartAir:
+    """Streaks of air flowing into the heart. gust() on a beat; update() every frame; draw() onto an alpha layer."""
+
+    def __init__(self):
+        self.streaks = []
+
+    def gust(self, centre):
+        for _ in range(random.randint(*AIR_STREAKS)):
+            self.streaks.append({"centre": centre, "angle": random.uniform(0, math.tau),
+                                 "r": random.uniform(*AIR_FROM), "speed": AIR_SPEED[0],
+                                 "length": random.randint(*AIR_LENGTH), "age": 0})
+
+    def update(self):
+        for s in self.streaks:
+            s["r"] -= s["speed"]
+            s["speed"] += AIR_SPEED[1]
+            s["age"] += 1
+        self.streaks = [s for s in self.streaks if s["r"] > AIR_TO]
+
+    def draw(self, layer):
+        for s in self.streaks:
+            fade_in = min(1.0, s["age"] / 10)
+            fade_out = min(1.0, (s["r"] - AIR_TO) / 50)
+            dx, dy = math.cos(s["angle"]), math.sin(s["angle"])
+            cx, cy = s["centre"]
+            for k in range(s["length"]):                  # the head (nearest the heart) brightest, the tail fainter
+                r = s["r"] + k * AIR_PIXEL
+                alpha = int(AIR_ALPHA * fade_in * fade_out * (1 - k / s["length"]))
+                if alpha <= 0:
+                    continue
+                x = int(cx + dx * r) // AIR_PIXEL * AIR_PIXEL
+                y = int(cy + dy * r) // AIR_PIXEL * AIR_PIXEL
+                layer.fill(AIR_COLOUR + (alpha,), (x, y, AIR_PIXEL, AIR_PIXEL))
+
+
 # --- Milo's mines ("patches") ----------------------------------------------------------------------------------
 MINE_RADIUS = 16
 

@@ -103,6 +103,7 @@ def make_obstacles(biome, room, rng=random, chance=None):
     how = rng.choice(MIRRORS)                                # one symmetry for the whole room
     thick = THICK_CHANCE.get(biome, DEFAULT_THICK)
     rects = LAYOUT_MAKERS[layout](w, h, rng, how, thick)
+    own = len(rects)                                         # the layout's own walls (before the extra pillars)
     if layout in ("walls", "room", "corridor") and rng.random() < PILLARS_WITH_WALLS:
         rects += _scatter(w, h, rng, *EXTRA_PILLARS, placed=rects)       # (23.11) pillars among the walls
     if rects and rng.random() < COVER_CHANCE:
@@ -112,6 +113,8 @@ def make_obstacles(biome, room, rng=random, chance=None):
     walls = [_wall(r, biome) for r in rects] + [_wall(r, biome, cover=True) for r in rects_c]
     for wall in walls:
         give_shape(wall)
+    for wall in walls[:own]:
+        wall["layout"] = layout                              # (26.11) Fortress achievement: which walls make the room
     return walls, start_spot(w, h, [x["rect"] for x in walls])
 
 

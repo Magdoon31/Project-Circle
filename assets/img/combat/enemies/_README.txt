@@ -34,18 +34,17 @@ inferno_flower.png  (15x15)  Underground Garden: Kwiat w kolorach ognia (czerwie
 frost_flower.png  (15x15)  Underground Garden: Kwiat z lodowymi płatkami (biel/błękit).
 toxic_flower.png  (15x15)  Underground Garden: Raflezja: grube ciemnoczerwone płatki w kropki wokół bulgoczącego kwasu.
 firefly_queen.png  (15x15)  Underground Garden: Duży świetlik z koroną, świecący odwłok (rzadka).
-skeleton.png  (13x13)  The Core: Zwykły szkielet, idzie prosto na gracza.
-mecha-skeleton.png  (18x18)  The Core: Szkielet z mechanicznymi częściami (ramię-działo, płyty pancerza).
-liche.png  (15x15)  The Core: Liczowaty mag-szkielet w szacie, z laską i fioletową poświatą.
-guard.png  (11x11)  The Core: Ciężki strażnik Core w pełnej zbroi, wolny i wytrzymały.
-fly.png  (9x9)  The Core: Duża mucha z trującym, zielonkawym odwłokiem.
-generator.png  (15x15)  The Core: Generator/akumulator z kablami, świecący rdzeń, kapiący klej.
-voidling.png  (7x7)  The Void: Mały stworek z czarnej pustki z fioletowymi oczami.
-red_crystal.png  (13x13)  The Void: Czerwony kryształ unoszący się w powietrzu, płonące krawędzie.
-purple_crystal.png  (13x13)  The Void: Fioletowy kryształ, pęknięty (rozpada się na mniejsze).
-blue_crystal.png  (15x15)  The Void: Niebieski, większy kryształ, zimna poświata.
-void_soldier.png  (10x10)  The Void: Toy Soldier „zapamiętany źle” przez Void: większy, fioletowo-czarny, zniekształcony.
-void_beetle.png  (7x7)  The Void: Scrap Beetle w wersji Void: ciemny, fioletowe żyłki.
+skeleton.png  (13x13)  The Core: Szkielet skręcony metalowymi płytkami, kabel zamiast szyi, czerwone światło w piersi.
+liche.png  (15x15)  The Core: Czaszka w ciemnym kapturze, szata z czerwonymi lamówkami, metalowa laska z upiorną kulą.
+guard.png  (14x14)  The Core: Ciężki strażnik Core w pełnej zbroi: czerwony wizjer i lampka na piersi.
+fly.png  (11x11)  The Core: Metalowa mucha z mięsistym odwłokiem w trujące, zielone plamki.
+generator.png  (15x15)  The Core: Metalowa skrzynia z mięsistym, świecącym rdzeniem za ramą, czerwone kable, kapiący klej.
+voidling.png  (19x13)  The Void: Straszna kulka pustki: gniewne świecące oczy, paszcza pełna zębów, 4 macki po bokach (jak ośmiornica), kontur dookoła.
+red_crystal.png  (13x15)  The Void: Czerwony kryształ unoszący się w powietrzu, płonące krawędzie.
+purple_crystal.png  (13x15)  The Void: Fioletowy kryształ, pęknięty (rozpada się na mniejsze).
+blue_crystal.png  (15x17)  The Void: Niebieski, większy kryształ, zimna poświata.
+void_soldier.png  (12x10)  The Void: Toy Soldier „zapamiętany źle” przez Void: większy, fioletowo-czarny, zniekształcony.
+void_beetle.png  (9x7)  The Void: Scrap Beetle w wersji Void: ciemny, fioletowe żyłki.
 assembly_machine_1.png  (21x21)  Toy Factory (boss): Maszyna Assembly Line – mała prasa produkująca zabawki (kwadrat).
 assembly_machine_2.png  (21x21)  Toy Factory (boss): Maszyna Assembly Line – większa, robi wieżyczki i skrzynki (kwadrat).
 assembly_machine_3.png  (21x21)  Toy Factory (boss): Maszyna Assembly Line – najszybsza, rozgrzana (kwadrat).

@@ -51,6 +51,7 @@ class Shooter :
         self.bullet_speed = (active_items["weapon"].bullet_speed if active_items["weapon"] else 0)
         self.bullet_type_info = bullet_type_info
         self.bullet_type = (active_items["weapon"].bullet_type if active_items["weapon"] else ["normal_red"])
+        self.weapon_icon = getattr(active_items["weapon"], "img", None)   # (24.11) the Void: your lost weapon's look
 
         self.automatic_weapon = (active_items["weapon"].automatic if active_items["weapon"] else False)
         self.recoil = (active_items["weapon"].recoil if active_items["weapon"] else 0)
@@ -604,7 +605,8 @@ class Shooter :
         shown = getattr(self, "hp_shown", share)                    # (23.11) the "lost" part falls slowly
         self.hp_shown = share if share >= shown else max(share, shown - HP_LOST_FALL)
         top = getattr(self, "sprite_top", self.y - self.width)
-        self.hp_bar_top = FIGHT_SPRITES.draw_hp_bar(screen, self.x, top, share, self.hp_shown)   # (23.11) pictures
+        self.hp_bar_top = FIGHT_SPRITES.draw_hp_bar(screen, self.x, top, share, self.hp_shown,   # (23.11) pictures
+                                                    getattr(self, "draw_scale", 1.0))   # (24.11) smaller when sinking
         if self.hp_bar_top is not None:
             return
         bar_width = 50

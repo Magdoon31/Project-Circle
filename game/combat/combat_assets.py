@@ -33,7 +33,8 @@ class CombatAssets:
                     "mascot_laser": "assets/sfx/combat/bosses/mascot/laser.ogg",     # (10.11) the Mascot's song fight
                     "mascot_circle": "assets/sfx/combat/bosses/mascot/circle.ogg",
                     "mascot_square": "assets/sfx/combat/bosses/mascot/square.ogg",
-                    "core_heart": "assets/sfx/combat/bosses/core/heart.ogg"}     # (10.11) Milo's fight: the heart (louder when faster)
+                    "core_heart": "assets/sfx/combat/bosses/core/heart.ogg",     # (10.11) Milo's fight: the heart
+                    "golem_walls": "assets/sfx/combat/bosses/ice_golem/freeze.mp3"}   # (01.12) Frost Golem's ice walls     # (10.11) Milo's fight: the heart (louder when faster)
 
     def __init__(self, sfx):
         for name, path in self.COMBAT_SFX.items():

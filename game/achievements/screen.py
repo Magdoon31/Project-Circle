@@ -1,5 +1,6 @@
 # THE ACHIEVEMENTS SCREEN (13.11): the achievements as icons, a page of 5 x 3 at a time (the arrows / Left, Right
-# turn the pages), in the list's order; reached = in colour, not yet = grey, a hidden one not yet = "???". Under the
+# turn the pages), in the list's order; reached = in colour, not yet = grey, a hidden one not yet = "???" (grey);
+# a hidden one reached: its icon in a pink -> light blue gradient (27.11). Under the
 # mouse: its name, what to do and - in a game, for the counted ones - how far this save is. Opened from the main menu
 # (Achievements) and from the map's menu (ESC).
 
@@ -7,7 +8,7 @@ import pygame
 
 from game.achievements.book import BOOK
 from game.achievements.data import ACHIEVEMENTS
-from game.achievements.icons import icon
+from game.achievements.icons import icon, secret
 from game.menu import fancy_text as FANCY
 from game.menu.sprite_button import SpriteButton, load, scaled
 
@@ -128,7 +129,9 @@ class AchievementsScreen:
     def draw_icon(self, achievement, rect, scale):
         reached = BOOK.has(achievement["id"])
         size = int(rect.width * scale)
-        if reached:
+        if reached and achievement.get("hidden"):
+            picture = secret(achievement["id"], size)        # (27.11) found: pink -> light blue
+        elif reached:
             picture = icon(achievement["id"], size)
         elif achievement.get("hidden"):
             picture = icon("locked", size, dim=True)

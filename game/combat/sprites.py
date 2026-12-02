@@ -19,6 +19,8 @@ WALK_FRAME_TIME = 8            # frames per step picture (<dir>_1, <dir>_2 ...)
 DIRECTIONS = ["e", "se", "s", "sw", "w", "nw", "n", "ne"]     # by angle, 45 degrees each (y grows down)
 START_DIRECTION = "s"
 SPRITE_OF = {"bloom_copy": "night_bloom", "void_copy": "void_boss"}   # copies look like their boss
+FRONT_FACING = {"night_bloom", "void_boss"}   # (01.12) drawn facing you: never turned / mirrored (the light stays top left)
+SHOOTS_ON_THE_MOVE = {"night_bloom", "milo", "void_boss"}   # (01.12, Filip) bosses that show their _shoot pose while they move too
 BOSS_FOLDER = "combat/bosses"
 ENEMY_FOLDER = "combat/enemies"
 PLAYER_FOLDER = "combat/player"
@@ -56,6 +58,7 @@ def draw_player(screen, player):
     picture = SPR.pixel(name, PLAYER_SCALE)
     if picture is None:
         return False
+    picture = _shrunk(picture, getattr(player, "draw_scale", 1.0))   # (24.11) sinking into the Void's abyss
     rect = picture.get_rect(midbottom=(player.x, player.y + player.width))
     screen.blit(picture, rect)
     player.sprite_top = rect.top                                    # (23.11) the HP bar goes over it ...
@@ -70,15 +73,23 @@ HP_BAR_GAP = 6                 # px between the bar and the top of the player's 
 HP_MID, HP_LOW = 0.5, 0.25     # under these shares of max HP the fill is yellow / red
 
 
-def draw_hp_bar(screen, x, top, share, shown):
+def _shrunk(picture, scale):
+    """(24.11) The picture made smaller (scale < 1), else as it is."""
+    if scale >= 1.0:
+        return picture
+    size = (max(1, round(picture.get_width() * scale)), max(1, round(picture.get_height() * scale)))
+    return pygame.transform.scale(picture, size)
+
+
+def draw_hp_bar(screen, x, top, share, shown, scale=1.0):
     """The HP bar centred on x, its bottom HP_BAR_GAP px over `top`; share = HP left (0..1), shown = what the bar
-    still shows of it (falls slowly after a hit: the "lost" part). -> the bar's top (px), None = no picture."""
+    still shows of it (falls slowly after a hit: the "lost" part); scale < 1 = smaller (24.11: sinking into the
+    Void's abyss). -> the bar's top (px), None = no picture."""
     frame = SPR.pixel(f"{OBJECT_FOLDER}/hp_bar", HP_BAR_SCALE)
     if frame is None:
         return None
     fill = "hp_bar_fill_low" if share < HP_LOW else "hp_bar_fill_mid" if share < HP_MID else "hp_bar_fill"
-    left, y = round(x - frame.get_width() / 2), round(top - HP_BAR_GAP - frame.get_height())
-    screen.blit(frame, (left, y))
+    bar = frame.copy()                              # (24.11) built whole, then shrunk if need be
     for name, part in (("hp_bar_lost", shown), (fill, share)):
         picture = SPR.pixel(f"{OBJECT_FOLDER}/{name}", HP_BAR_SCALE)
         if picture is None:
@@ -86,7 +97,10 @@ def draw_hp_bar(screen, x, top, share, shown):
         pixels = round((HP_FILL_X[1] - HP_FILL_X[0]) * max(0.0, min(1.0, part)))   # whole file pixels
         if pixels:
             width = (HP_FILL_X[0] + pixels) * HP_BAR_SCALE
-            screen.blit(picture, (left, y), pygame.Rect(0, 0, width, picture.get_height()))
+            bar.blit(picture, (0, 0), pygame.Rect(0, 0, width, picture.get_height()))
+    bar = _shrunk(bar, scale)
+    left, y = round(x - bar.get_width() / 2), round(top - HP_BAR_GAP * min(1.0, scale) - bar.get_height())
+    screen.blit(bar, (left, y))
     return y
 
 
@@ -127,13 +141,51 @@ def enemy_picture(enemy):
     folder = BOSS_FOLDER if SPR.load(f"{BOSS_FOLDER}/{base}") is not None else ENEMY_FOLDER
     phase = getattr(enemy, "phase_no", 1)
     name = SPR.first(f"{folder}/{base}_f{phase}", f"{folder}/{base}") if phase > 1 else f"{folder}/{base}"
+    posed = _posed_picture(enemy, folder, base, name) or _heart_picture(enemy, name)
     jumped = _jump_picture(enemy, name)
     # (23.11) a drawn _jump / _fly picture wins; without one a jumper keeps its other poses (a pixie's flapping)
-    name = jumped if jumped != name else _action_picture(enemy, name)
+    name = posed or (jumped if jumped != name else _action_picture(enemy, name))
     picture = SPR.pixel(name, PIXEL_SCALE) if name else None
-    if picture is not None and getattr(enemy, "face_left", False) and not _stands(enemy):
-        picture = SPR.flipped(picture)
+    if picture is not None and _looks_left(enemy) and base not in FRONT_FACING:
+        # (26.11, Filip) a picture drawn facing left too (<name>_left: lit from the same side) is used as it is;
+        # without one the right-facing picture is mirrored (its light then comes from the other side)
+        left = SPR.pixel(f"{name}_left", PIXEL_SCALE)
+        picture = left if left is not None else SPR.flipped(picture)
     return picture
+
+
+def _looks_left(enemy):
+    """(01.12) Where it looks: set by its fight (look_left: Milo stands still but turns to you) or where it goes."""
+    told = getattr(enemy, "look_left", None)
+    if told is not None:
+        return told
+    return getattr(enemy, "face_left", False) and not _stands(enemy)
+
+
+def _posed_picture(enemy, folder, base, name):
+    """(01.12) A pose its fight asks for (enemy.sprite_pose: Milo "rewind" / "fallen"): <phase picture>_<pose>,
+    else <base>_<pose> - if drawn; None = its usual poses."""
+    pose = getattr(enemy, "sprite_pose", None)
+    if not pose or not name:
+        return None
+    return SPR.first(f"{name}_{pose}", f"{folder}/{base}_{pose}")
+
+
+HEART_BEATS = ((1.09, "_beat2"), (1.03, "_beat1"))   # (01.12) the Core's heart: drawn this big or more -> that frame
+
+
+def _heart_picture(enemy, name):
+    """(01.12) The Core's heart (enemy.core_heart, set by core_fight.py): stopped / broken / shielded (an amber cage
+    while Milo stands), each with its beat frames picked from how big the heart is right now."""
+    heart = getattr(enemy, "core_heart", None)
+    if heart is None or not name:
+        return None
+    if heart.stopped:
+        return SPR.first(f"{name}_stopped", name)
+    state = "_broken" if heart.broken else ("_shield" if enemy.shielded() else "")
+    pulse = heart.pulse()
+    beat = next((tag for size, tag in HEART_BEATS if pulse >= size), "")
+    return SPR.first(f"{name}{state}{beat}", f"{name}{state}", name)
 
 
 def _stands(enemy):
@@ -151,6 +203,9 @@ def _jump_picture(enemy, name):
 
 
 # (23.11) Optional enemy poses (each only if drawn; a jumper's _jump / _fly come first):
+#   <name>_windup / _dash   (24.11) a dashing boss: crouching before a dash / during it (Slime King)
+#   <name>_shield           (26.11) a boss its guards shield (hiding: you can see it can't be hurt)
+#   <name>_leap / _fly      (26.11) a leaping boss: crouching (before it goes up, as it lands) / up in the air
 #   <name>_spin1, _spin2 .. in a loop (ENEMY_SPIN_FRAMES each) while an attack of it lasts (a sprinkler, a burst)
 #   <name>_aim              while it aims a telegraphed shot (the line before an Ice Shooter's bolt)
 #   <name>_shoot            for ENEMY_SHOOT_FRAMES after it fired
@@ -159,6 +214,7 @@ def _jump_picture(enemy, name):
 ENEMY_SHOOT_FRAMES = 12
 ENEMY_SPIN_FRAMES = 5
 ENEMY_IDLE_FRAMES = 6
+SLOW_IDLE = {"void_boss": 15, "void_boss_f2": 15, "void_boss_f3": 15}   # (01.12, Filip) pictures idling slower (frames)
 ENEMY_STEP_PX = 24               # (23.11, Filip: 14 was too quick)
 ENEMY_MOVING_PX = 0.3            # px per frame: moving less than this = standing (its normal picture)
 
@@ -166,23 +222,80 @@ ENEMY_MOVING_PX = 0.3            # px per frame: moving less than this = standin
 def _action_picture(enemy, name):
     if not name:
         return name
+    dashing = _shield_picture(enemy, name) or _dash_picture(enemy, name) or _leap_picture(enemy, name) or \
+        _stomp_picture(enemy, name)
+    if dashing:
+        return dashing
     spins = _spin_count(name)
     if spins and any(info.get("is_bursting") for info in getattr(enemy, "attacks", {}).values()
                      if isinstance(info, dict)):
         return f"{name}_spin{int(getattr(enemy, 'attack_timer', 0) // ENEMY_SPIN_FRAMES) % spins + 1}"
     if getattr(enemy, "aiming", None) and SPR.load(f"{name}_aim") is not None:
         return f"{name}_aim"
-    if getattr(enemy, "attack_timer", 0) - getattr(enemy, "shot_at", -10 ** 9) < ENEMY_SHOOT_FRAMES \
-            and SPR.load(f"{name}_shoot") is not None:
-        return f"{name}_shoot"
     moved = _walked(enemy)
+    walking_boss = moved and getattr(enemy, "type", "") == "boss" and \
+        name.rsplit("/", 1)[-1].split("_f")[0] not in SHOOTS_ON_THE_MOVE   # (26.11, Filip) a boss shoots on the walk
+    if getattr(enemy, "attack_timer", 0) - getattr(enemy, "shot_at", -10 ** 9) < ENEMY_SHOOT_FRAMES \
+            and not walking_boss and SPR.load(f"{name}_shoot") is not None:
+        return f"{name}_shoot"
     steps = _pose_count(name, "walk") if moved else 0
     if steps:
         return f"{name}_walk{int(enemy.walk_px // ENEMY_STEP_PX) % steps + 1}"
     idles = _pose_count(name, "idle")
     if idles:
-        return f"{name}_idle{int(getattr(enemy, 'attack_timer', 0) // ENEMY_IDLE_FRAMES) % idles + 1}"
+        every = SLOW_IDLE.get(name.rsplit("/", 1)[-1], ENEMY_IDLE_FRAMES)
+        return f"{name}_idle{int(getattr(enemy, 'attack_timer', 0) // every) % idles + 1}"
     return name
+
+
+def _dash_picture(enemy, name):
+    """(24.11) While a "dash" attack lasts: <name>_windup as it gets ready, <name>_dash as it rushes - if drawn."""
+    info = getattr(enemy, "attacks", {}).get("dash")
+    if not isinstance(info, dict) or not info.get("is_bursting"):
+        return None
+    pose = "windup" if info.get("dash_t", 0) <= info.get("windup", 0) else "dash"
+    return f"{name}_{pose}" if SPR.load(f"{name}_{pose}") is not None else None
+
+
+STOMPS = ("ice_walls", "ground_crack", "line")   # (27.11) Frost Golem's stomping attacks (with "stop_move"; line: F2 / F3)
+
+
+def _stomp_picture(enemy, name):
+    """(27.11, Filip) Frost Golem's stomp: it stands still before it (stop_move) with its fists up - <name>_raise -,
+    then slams them into the ground - <name>_stomp - and stays so a moment (if drawn)."""
+    for attack in STOMPS:
+        info = getattr(enemy, "attacks", {}).get(attack)
+        phase = info.get("stop_phase") if isinstance(info, dict) else None
+        if phase:
+            pose = "raise" if phase == "before" else "stomp"
+            return f"{name}_{pose}" if SPR.load(f"{name}_{pose}") is not None else None
+    return None
+
+
+LANDING_FRAMES = 14             # (26.11) a leaping boss stays crouched this long after it lands
+
+
+def _shield_picture(enemy, name):
+    """(26.11, Filip) Shielded by its guards: <name>_shield (hiding), if drawn."""
+    shielded = getattr(enemy, "shielded", None)
+    if shielded and shielded() and SPR.load(f"{name}_shield") is not None:
+        return f"{name}_shield"
+    return None
+
+
+def _leap_picture(enemy, name):
+    """(26.11) A "leap": <name>_leap while it crouches before going up and as it lands, <name>_fly in the air
+    (going up and coming down) - if drawn."""
+    info = getattr(enemy, "attacks", {}).get("leap")
+    if not isinstance(info, dict):
+        return None
+    if info.get("is_bursting"):
+        pose = "leap" if info.get("leap_t", 0) < info.get("crouch", 0) else "fly"
+    elif getattr(enemy, "attack_timer", 0) - getattr(enemy, "landed_at", -10 ** 9) < LANDING_FRAMES:
+        pose = "leap"
+    else:
+        return None
+    return f"{name}_{pose}" if SPR.load(f"{name}_{pose}") is not None else None
 
 
 def _spin_count(name):
@@ -210,7 +323,13 @@ def _walked(enemy):
     return d >= ENEMY_MOVING_PX
 
 
-CENTRED = {"pixie", "rainbow_pixie"}   # (23.11) floaters drawn round their middle (the ball = the hitbox)
+CENTRED = {"pixie", "rainbow_pixie",   # (23.11) floaters drawn round their middle (the ball = the hitbox)
+           "red_crystal", "purple_crystal", "blue_crystal",   # (24.11) the Void's crystals
+           "prism",                   # (25.11) the floating boss of Rainbow Fields
+           "assembly_line",           # (27.11) the factory core (drawn round its spot, like the old circle)
+           "night_bloom", "bloom_copy",   # (01.12) the floating lotus (and its copies)
+           "milo", "milo_core",           # (01.12) the Core: Milo (his spot = his middle, where he shoots from), the heart
+           "void_boss"}                   # (01.12) the Void: a floating mass (its eye = its middle)
 
 
 def draw_enemy(screen, enemy):
@@ -219,10 +338,93 @@ def draw_enemy(screen, enemy):
     if picture is None:
         return False
     if getattr(enemy, "shape", "") == "square" or enemy.name in CENTRED:   # machines, crates, floaters: centred
-        screen.blit(picture, picture.get_rect(center=(enemy.x, enemy.y)))
+        rect = picture.get_rect(center=(enemy.x, enemy.y))
     else:
-        screen.blit(picture, picture.get_rect(midbottom=(enemy.x, enemy.y + enemy.width)))
+        rect = picture.get_rect(midbottom=(enemy.x, enemy.y + enemy.width))
+    rect = rect.move(_shake(enemy))
+    screen.blit(picture, rect)
+    _draw_field(screen, enemy, rect)
+    enemy.sprite_box = _visible(picture).move(rect.topleft)   # (24.11) its effect icons stand on its right
+    if getattr(enemy, "type", "") == "boss":                 # (25.11) a boss is hit where it is drawn
+        enemy.sprite_mask = (_mask(picture), rect.left - enemy.x, rect.top - enemy.y)
     return True
+
+
+# (27.11, Filip) Assembly Line: a clear blue shield dome over it while its machines stand (<name>_field1..4,
+# shimmering) and, in its last phase, it shakes as if about to blow up.
+FIELDS = {"assembly_line": (46, 50)}     # name -> (its floor row in its picture, the dome's floor row in the field's)
+FIELD_FRAMES = 6                         # frames per field picture
+SHAKES = {"assembly_line": {3: 2}}       # name -> {phase: how far it shakes (screen px; 01.12, Filip: was 4 - too much)}
+SHAKE_FRAMES = 3                         # a new shake offset every this many frames
+
+
+def _shake(enemy):
+    reach = SHAKES.get(enemy.name, {}).get(getattr(enemy, "phase_no", 1), 0)
+    if not reach:
+        return 0, 0
+    rng = random.Random(int(getattr(enemy, "attack_timer", 0)) // SHAKE_FRAMES)
+    return rng.randint(-reach, reach), rng.randint(-reach, reach)
+
+
+def _draw_field(screen, enemy, rect):
+    if enemy.name not in FIELDS or not (getattr(enemy, "shielded", None) and enemy.shielded()):
+        return
+    steps = _pose_count(f"{BOSS_FOLDER}/{enemy.name}", "field")
+    if not steps:
+        return
+    k = int(getattr(enemy, "attack_timer", 0) // FIELD_FRAMES) % steps + 1
+    field = SPR.pixel(f"{BOSS_FOLDER}/{enemy.name}_field{k}", PIXEL_SCALE)
+    floor, base = FIELDS[enemy.name]
+    screen.blit(field, field.get_rect(centerx=rect.centerx, top=rect.top + (floor - base) * PIXEL_SCALE))
+
+
+MASK_ALPHA = 127                 # (25.11) a boss's body = its pixels at least this solid (shadows, glows don't count)
+_masks = {}
+_circles = {}
+
+
+def _mask(picture):
+    key = id(picture)
+    if key not in _masks:
+        _masks[key] = (picture, pygame.mask.from_surface(picture, MASK_ALPHA))   # (keeps the picture: id stays its)
+    return _masks[key][1]
+
+
+def _circle(radius):
+    if radius not in _circles:
+        dot = pygame.Surface((radius * 2 + 1, radius * 2 + 1), pygame.SRCALPHA)
+        pygame.draw.circle(dot, (255, 255, 255), (radius, radius), radius)
+        _circles[radius] = pygame.mask.from_surface(dot)
+    return _circles[radius]
+
+
+def picture_hit(picture, left, top, x, y, radius):
+    """(26.11) Does a circle (x, y, radius) touch a picture drawn with its top left at (left, top)? Its mask, like
+    body_hit - for bosses that are not enemies (the Mascot of the song fight)."""
+    r = max(1, int(radius))
+    return _mask(picture).overlap(_circle(r), (int(round(x - r - left)), int(round(y - r - top)))) is not None
+
+
+def body_hit(enemy, x, y, radius):
+    """(25.11, Filip) Does a circle (x, y, radius) touch a boss's drawn body (its picture's mask, where it was last
+    drawn - following the boss if it moved since)? None = not a boss / no picture: use the old round hitbox."""
+    if getattr(enemy, "type", "") != "boss" or not getattr(enemy, "sprite_mask", None):
+        return None
+    mask, dx, dy = enemy.sprite_mask
+    r = max(1, int(radius))
+    offset = (int(round(x - r - (enemy.x + dx))), int(round(y - r - (enemy.y + dy))))
+    return mask.overlap(_circle(r), offset) is not None
+
+
+_bounds = {}
+
+
+def _visible(picture):
+    """The part of a picture that is not see-through (worked out once per picture)."""
+    key = id(picture)
+    if key not in _bounds:
+        _bounds[key] = picture.get_bounding_rect()
+    return _bounds[key]
 
 
 # --- floors ---------------------------------------------------------------------------------------------------

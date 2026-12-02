@@ -24,7 +24,7 @@ from game.menu import options as OPT
 from game.combat import sprites as FIGHT_SPRITES
 
 FOG = (6, 8, 14)              # the colour of the dark
-FOG_ALPHA = 252               # how dark (255 = nothing at all)
+FOG_ALPHA = 255               # how dark (255 = nothing at all; 27.11, Filip: was 252 - F4 must be fully dark)
 CLEAR_CORE = 0.45             # (8.11) the inner share of a light's radius is fully clear; out from there the dark
                               # comes back in a smooth gradient to the edge
 SEED_PICK = 46                # px: walking this close picks a seed up

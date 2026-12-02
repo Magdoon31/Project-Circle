@@ -17,9 +17,9 @@ RIM, RIM_LIGHT, RIM_DARK, OUT = rgb('#7d5faf'), rgb('#9c80cc'), rgb('#5e4690'), 
 SIDE, SIDE_DARK, SIDE_LINE = rgb('#2a1c44'), rgb('#1e1434'), rgb('#3a2a5a')
 RUNE, RUNE_LIGHT = rgb('#7660b0'), rgb('#bba0ec')
 GLITCH = [rgb('#6ff2e6'), rgb('#b48af5'), rgb('#ffffff')]
-# bridges: glitch light (a little see-through)
+# bridges: glitch light (24.11: solid)
 B_TILE, B_TILE_LIGHT, B_SEAM, B_SIDE, B_GLOW = rgb('#5a3fa0'), rgb('#8a6ad8'), rgb('#2e1e5a'), rgb('#3a2878'), rgb('#6ff2e6')
-BRIDGE_ALPHA = 225
+BRIDGE_ALPHA = 255                 # (24.11, Filip) not see-through any more
 # belts: the factory belt in the Void's colours
 V_EDGE, V_EDGE_D, V_EDGE_DD, V_HAZ_A, V_HAZ_B = rgb('#7a6a9a'), rgb('#4a3c66'), rgb('#2e2444'), rgb('#6ff2e6'), rgb('#1e1630')
 V_R_LIGHT, V_R_MID, V_R_DARK, V_R_EDGE, V_BOLT = rgb('#3e3256'), rgb('#2e2442'), rgb('#201a30'), rgb('#140f20'), rgb('#b4a8d0')

@@ -1,8 +1,19 @@
 import pygame, math, random, copy
 from game.combat import sprites as FIGHT_SPRITES
+from game.combat import win_screen as WIN
+from game.lib import sprites as SPR
+from game.lib import pixel_font as PIXEL_FONT
 from game import difficulty as DIFF
 from game.combat.projectile import projectile as prjt
 
+BOSS_BAR = "combat/objects/boss_bar"   # (27.11) + _fill, _lost, _mark (tools/make_panels.py)
+BOSS_BAR_SCALE = 3              # one file pixel = 3 screen px
+BOSS_BAR_CAP, BOSS_BAR_TILE = 8, 8   # file px: the caps as drawn, the middle repeats in 8 px tiles
+BOSS_BAR_INNER = (3, 8)         # file rows the HP fills
+BOSS_NAME_SCALE = 3             # (27.11) the boss's name in the pixel font, x3
+BOSS_BAR_FALL = 0.004           # the pale "just lost" part falls this share of the bar per frame
+LEAP_CROUCH = 0.3               # (26.11) a leap: this share of its going-up time it crouches on the ground
+LEAP_HEIGHT = 1400              # px it rises (and comes down from)
 CONTACT_KNOCKBACK = 35         # px the player is pushed away when an enemy touches them
 TELEGRAPH_SPEED = 1.3          # a telegraphed (aimed) shot flies this much faster
 AIM_LOCK_SHARE = 0.35          # the last 35% of the aiming time the line doesn't follow you any more
@@ -16,6 +27,8 @@ CRACK_BRANCH = math.radians(20)  # (12.11) a branching crack: its two arms go th
 RETURN_LIFE_MS = 6000          # (12.11) a returning spore lives this long after it turns back
 THROW_MARGIN = 120             # (12.11) a throw "anywhere" lands at least this far inside the arena
 SHADOW_COLOUR = (12, 22, 16)
+SHADOW_ALPHA = 150              # (01.12, Filip) Night Bloom's shadow: fainter than before (was 255)
+COPY_SHADOW_PHASES = {3}        # (01.12, Filip) in these phases its copies cast a shadow too
 THINNED = ("bullets", "streams")   # (12.11) easy: these counts x DIFF.EASY_BULLETS
 FACE_TURN_STEP = 0.3           # (23.11) px a wanderer must move sideways in a frame to turn that way
 JUMP_CYCLE = 100               # (21.11) a jumper ("..._jump" movement): frames per rest + jump
@@ -32,6 +45,7 @@ HARD_KEYS = ("hard", "hard_tweaks", "hard_arena", "hard_set")   # boss_info / a 
 #   wall      {"bullets", "spacing": px, "gap": bullets}  a row across the way to you with a hole
 #   sprinkler {"streams", "duration": s, "every": frames, "turn": degrees}  spinning streams (stands still meanwhile)
 #   line      {"bullets", "every": frames}  a quick row aimed once - looks like a laser
+#             (01.12) sprinkler / line / wave may have "sound": a sound name Combat plays when it starts
 #   wave      {"bullets", "every", "amp": px, "period": frames[, "double": True]}  a wobbling line (double = DNA)
 #   throw + "ring": {...children...}  the bomb throws out a full ring where it lands
 #   dash      {"dashes", "windup": frames, "distance": px, "dash_frames", "spiral": {bullets, damage, speed, width, range}}
@@ -140,7 +154,7 @@ class Enemy:
         self.hard = False              # (12.11) hard mode (Game: become_hard; 13.11 a boss's helpers too)
         self.first_hard = {}           # (12.11) its hard-mode changes (EnemyDB: boss_info / ENEMY_HARD)
         self.easy = False              # (12.11) "I Have a Job": fewer bullets (Combat: make_easy)
-        self.shadow_alpha = 255        # (12.11) ... how dark it is (hard mode: fainter - boss_info "hard_set")
+        self.shadow_alpha = SHADOW_ALPHA   # (12.11) ... how dark it is (hard mode: fainter - boss_info "hard_set")
         self.copies = []               # (8.11) its copies made by "split"
         self.invuln = 0                # frames left of a phase change (no damage, no shots, blinking)
         self.airborne = False          # a "leap": up in the air (off the screen, can't be hit)
@@ -157,6 +171,7 @@ class Enemy:
         self.guards_gone_at = None     # attack_timer when the last guard died
         self.guard_chase = 0           # speed while shielded (walks at the player, hurts by touch)
         self.phase_event = False       # Combat: a phase just started (clear the bullets, flash, sound)
+        self.new_sounds = []           # (01.12) sounds for Combat to play (an attack's "sound", when it starts)
         self.effects = {}   
         self.poison_age = None          # frames since the poison was put on (None = not poisoned)
         self.attack_timer = 0 
@@ -192,8 +207,8 @@ class Enemy:
             shade = pygame.Surface((int(r * 2), int(r * 1.2)), pygame.SRCALPHA)
             pygame.draw.ellipse(shade, (0, 0, 0, int(60 + 90 * k)), shade.get_rect())
             screen.blit(shade, shade.get_rect(center=(sx, sy + self.width * 0.3)))
-        if self.shielded():                                       # shielded by its guards
-            pygame.draw.circle(screen, (120, 200, 255), (self.x, self.y), self.width + 10, 4)
+        if self.shielded() and not getattr(self, "sprite_box", None):   # shielded by its guards (26.11, Filip:
+            pygame.draw.circle(screen, (120, 200, 255), (self.x, self.y), self.width + 10, 4)   # not round a picture)
         if self.casts_shadow:                                     # (8.11) the tell of the real Night Bloom
             self.draw_shadow(screen)
         if not (self.invuln and (self.invuln // 5) % 2):          # blinking while changing phase
@@ -231,8 +246,8 @@ class Enemy:
                     self.damage = self.og_damage * (1-effect[1])
                 elif effect_name == "glued":
                     self.rate_of_fire = self.og_rate_of_fire * (1-effect[1])
-                elif effect_name == "burn" and effect[0] % 15 == 0:
-                    self.sfx.play("burn_effect")
+                elif effect_name == "burn" and effect[0] % 15 == 0 and not check:
+                    self.sfx.play("burn_effect")      # (24.11) not in a check: the Void's F4 burned every frame
                     self.hp -= effect[1]
                 elif effect_name == "acid":
                     self.defence = self.og_defence * (1-effect[1])
@@ -278,7 +293,8 @@ class Enemy:
             for effect_name, effect in effects.items():
 
                 if effect_name in ("slow","poison","weakness","glued", "burn", "acid"):
-                    self.effects[effect_name] = effect
+                    self.effects[effect_name] = list(effect)   # (24.11) its own copy: counting it down mustn't
+                                                               # change the weapon's numbers (the next bullets')
                 elif effect_name in ("binded","confusion"):        
                     rnd = random.random()
                     if rnd < effect[1] *(0.1 if self.type == "boss" else 1):
@@ -542,7 +558,8 @@ class Enemy:
                         attack_info["rep_left"] = attack_info["repeat"][0] - 1
                         attack_info["rep_next"] = self.attack_timer + attack_info["repeat"][1] * 60
 
-        if player and player.width + self.width > math.sqrt((self.x - player.x) ** 2 + (self.y - player.y) ** 2) and timer % 10 == 0 and "dmgless_contact" not in player.trinket_effect:
+        if player and not self.airborne and self.touching(player) and timer % 10 == 0 \
+                and "dmgless_contact" not in player.trinket_effect:   # (26.11) not while it is up in the air
             hit = player.take_damage(self.contact_dmg, {})      # (Cotton Candy's speed boost: shooter.take_damage)
             if hit:
                 self.sfx.play("hit")
@@ -555,6 +572,13 @@ class Enemy:
             self.shot_at = self.attack_timer             # (23.11) its _shoot picture shows for a moment (sprites.py)
         return projectiles, enemies
 
+
+    def touching(self, player):
+        """(25.11) A boss touches you with its drawn body (sprites.body_hit); the rest: round bodies."""
+        body = FIGHT_SPRITES.body_hit(self, player.x, player.y, player.width)
+        if body is not None:
+            return body
+        return player.width + self.width > math.sqrt((self.x - player.x) ** 2 + (self.y - player.y) ** 2)
 
     # --- one attack going off ------------------------------------------------------------------------------
     def shot(self, angle, info, x=None, y=None, speed=None, effects=None):
@@ -650,6 +674,8 @@ class Enemy:
             if not info.get("is_bursting"):
                 info["is_bursting"] = True
                 info["burst_t"] = 0
+                if info.get("sound"):
+                    self.new_sounds.append(info["sound"])     # (01.12) e.g. Frost Golem's line: "explosion"
                 info["burst_angle"] = random.uniform(0, math.tau) if name == "sprinkler" else aim_angle
                 info["burst_dir"] = random.choice((-1, 1))
             t = info["burst_t"]
@@ -888,21 +914,28 @@ class Enemy:
                 m = self.width + 80
                 info["leap_to"] = (random.uniform(m, w - m), random.uniform(m + 60, h - m))
                 info["leap_from"] = (self.x, self.y)
+                info["crouch"] = int(info["up"] * LEAP_CROUCH)  # (26.11) it crouches first (its _leap picture)
                 self.airborne = True
                 self.leap_target = info["leap_to"]
             t = info["leap_t"]
             info["leap_t"] = t + 1
-            up, air = info["up"], info["air"]
-            if t < up:                                         # going up: rises off the screen
+            up, air, crouch = info["up"], info["air"], info.get("crouch", 0)
+            if t < up:                                         # crouching, then going up: rises off the screen
                 fx, fy = info["leap_from"]
-                self.x, self.y = fx, fy - (t / up) ** 2 * 1400
+                rise = max(0.0, (t - crouch) / max(1, up - crouch))
+                self.x, self.y = fx, fy - rise ** 2 * LEAP_HEIGHT
                 return projectiles, enemies, False
-            if t < up + air:                                   # in the air: only its shadow
-                self.x, self.y = -5000, -5000
-                tx, ty = info["leap_to"]
+            tx, ty = info["leap_to"]
+            if t < up + air:                                   # in the air: only its shadow ...
                 self.leap_shadow = (tx, ty, (t - up) / air)
+                left = up + air - t                            # (26.11) ... then it comes down, as it went up
+                if left <= up - crouch:
+                    self.x, self.y = tx, ty - (left / max(1, up - crouch)) ** 2 * LEAP_HEIGHT
+                else:
+                    self.x, self.y = -5000, -5000
                 return projectiles, enemies, False
             self.x, self.y = info["leap_to"]                   # down
+            self.landed_at = self.attack_timer                 # (26.11) crouched for a moment as it lands
             self.leap_shadow = None
             self.airborne = False
             self.leap_target = None
@@ -1069,6 +1102,9 @@ class Enemy:
             copy_.x, copy_.y = spot
             copy_.color, copy_.width = self.color, self.width
             copy_.owner, copy_.no_drops = self, True
+            copy_.phase_no = self.phase_no                  # (01.12) they look like its phase (its _f3 picture...)
+            copy_.casts_shadow = self.phase_no in COPY_SHADOW_PHASES
+            copy_.shadow_alpha = self.shadow_alpha
             self.copies.append(copy_)
         return list(self.copies)
 
@@ -1114,18 +1150,53 @@ class Enemy:
             bar_height = screen.get_height() // 30
             x0 = screen.get_width() // 2 - bar_width // 2
             y0 = 20 if not self.boss_name else 20 + bar_height
-            fill_width = int(bar_width * (self.hp/self.max_hp))
-            pygame.draw.rect(screen, (255, 0, 0), (x0, y0, bar_width, bar_height))
-            pygame.draw.rect(screen, (0, 255, 0), (x0, y0, fill_width, bar_height))
-            for at in self.phase_marks:                        # where the next phases start
-                mx = x0 + bar_width * at
-                pygame.draw.line(screen, (20, 20, 25), (mx, y0 - 3), (mx, y0 + bar_height + 2), 4)
-            if self.boss_name:
+            if not self.draw_bar_picture(screen, x0, y0, bar_width):     # (27.11) the picture; else the old bar
+                fill_width = int(bar_width * (self.hp/self.max_hp))
+                pygame.draw.rect(screen, (255, 0, 0), (x0, y0, bar_width, bar_height))
+                pygame.draw.rect(screen, (0, 255, 0), (x0, y0, fill_width, bar_height))
+                for at in self.phase_marks:                        # where the next phases start
+                    mx = x0 + bar_width * at
+                    pygame.draw.line(screen, (20, 20, 25), (mx, y0 - 3), (mx, y0 + bar_height + 2), 4)
+            label = PIXEL_FONT.text(self.boss_name, BOSS_NAME_SCALE) if self.boss_name else None
+            if label is not None:                              # (27.11, Filip) pixel letters, readable anywhere
+                screen.blit(label, label.get_rect(midbottom=(screen.get_width() // 2, y0 - 2)))
+            elif self.boss_name:
                 if not hasattr(Enemy, "_name_font"):
                     Enemy._name_font = pygame.font.Font(None, int(bar_height * 1.3))
                 dark = bool(getattr(self, "arena", {}).get("darkness")) or getattr(self, "light_label", False)   # (8.11) readable over the dark
                 label = Enemy._name_font.render(self.boss_name, True, (225, 225, 230) if dark else (30, 30, 35))
                 screen.blit(label, label.get_rect(midbottom=(screen.get_width() // 2, y0 - 2)))
+
+    def draw_bar_picture(self, screen, x0, y0, width):
+        """(27.11, Filip) The boss bar as a picture, in the style of the win panel: a dark frame in the boss's
+        (faded) colour, the HP red inside, the HP just lost pale (it falls after a hit), notches where the next
+        phases start. False = no picture."""
+        tint = WIN.faded(self.color)
+        frame = SPR.three_slice(BOSS_BAR, width, BOSS_BAR_SCALE, BOSS_BAR_CAP, BOSS_BAR_TILE, tint)
+        if frame is None:
+            return False
+        share = max(0.0, min(1.0, self.hp / self.max_hp))
+        self.bar_shown = max(share, getattr(self, "bar_shown", share) - BOSS_BAR_FALL)
+        left = int(x0 + (width - frame.get_width()) / 2)
+        screen.blit(frame, (left, y0))
+        inside_left = left + BOSS_BAR_CAP * BOSS_BAR_SCALE
+        inside_w = frame.get_width() - 2 * BOSS_BAR_CAP * BOSS_BAR_SCALE
+        top = y0 + BOSS_BAR_INNER[0] * BOSS_BAR_SCALE
+        for name, part in ((f"{BOSS_BAR}_lost", self.bar_shown), (f"{BOSS_BAR}_fill", share)):
+            tile = SPR.pixel(name, BOSS_BAR_SCALE)
+            end = inside_left + round(inside_w / BOSS_BAR_SCALE * part) * BOSS_BAR_SCALE   # whole file pixels
+            x = inside_left
+            while tile is not None and x < end:
+                screen.blit(tile, (x, top), pygame.Rect(0, 0, min(tile.get_width(), end - x), tile.get_height()))
+                x += tile.get_width()
+        mark = SPR.pixel(f"{BOSS_BAR}_mark", BOSS_BAR_SCALE)
+        if mark is not None:
+            mark = mark.copy()
+            mark.fill(tuple(tint) + (255,), special_flags=pygame.BLEND_RGBA_MULT)
+            for at in self.phase_marks:                        # where the next phases start
+                mx = inside_left + inside_w * at
+                screen.blit(mark, (int(mx - mark.get_width() / 2), y0))
+        return True
 
     def draw_effects(self, screen):
         EFFECT_COLORS = {
@@ -1139,6 +1210,12 @@ class Enemy:
             "burn":      (220,120,30),     # red
         }
 
+        box = getattr(self, "sprite_box", None)                 # (24.11, Filip) icons on its right, like yours
+        left = box.right + FIGHT_SPRITES.EFFECT_GAP if box else self.x + self.width
+        top = box.top if box else self.y - self.width
+        shown = {name: value for name, value in self.effects.items() if name in EFFECT_COLORS}
+        if FIGHT_SPRITES.draw_effect_icons(screen, left, top, shown):
+            return
         for i, effect in enumerate(self.effects.keys()):
             if effect in EFFECT_COLORS:
                 radius = self.width + (i+1) * 6

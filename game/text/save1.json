@@ -1,48 +1,55 @@
 {
     "player": {
-        "x": 15889.070201652117,
-        "y": 9353.941829522382,
-        "money": 210528,
-        "playtime": 6933.499999983252,
-        "biome": "underground_garden"
+        "x": 6082.50822574225,
+        "y": 2423.304108852923,
+        "money": 59647,
+        "playtime": 15543.96666652462,
+        "biome": "the_void"
     },
     "inventory": {
         "active_items": [
-            "Laser SMG v2",
+            "Missile-3000",
             "Ghost Armor",
             "Crown"
         ],
-        "active_trinket2": null,
+        "active_trinket2": "Magic Dust",
         "items": [
-            "Simple Pistol",
-            "Broken Bulb",
-            "Cassette Tape",
-            "Old Note",
-            "Meter",
-            "Simple Blaster",
             "Ghost Rifle",
-            "Toy Rifle",
-            "Rose",
-            "Peace Gun",
-            "Normal Blaster",
-            "Rifle A2",
-            "Blaster 2.0",
+            "Pale Orb",
+            "Dices",
+            "Hourglass",
+            "Magic Ring",
+            "Frozen Ring",
             "Ice Mix",
-            "Golden Chestplate",
-            "Magic Dust"
+            "Peace Gun",
+            "Rifle A4",
+            "Eyeballs",
+            "Firefly Jar",
+            "Meter",
+            "Old Note",
+            "Laser SMG v2"
         ]
     },
     "map": {
         "seed": 326670453,
         "seed_text": "",
-        "level": "cellar",
+        "level": "void",
         "levels": {
             "surface": {
-                "collected": [],
+                "collected": [
+                    [
+                        62,
+                        46
+                    ]
+                ],
                 "defeated": [
                     [
                         52,
                         179
+                    ],
+                    [
+                        62,
+                        91
                     ],
                     [
                         105,
@@ -57,7 +64,28 @@
                 "explored": "eNrtwQEJAAAAwyDWv/RzHNQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4NEALq/fcQ=="
             },
             "cellar": {
-                "collected": [],
+                "collected": [
+                    [
+                        51,
+                        131
+                    ],
+                    [
+                        90,
+                        82
+                    ],
+                    [
+                        134,
+                        122
+                    ],
+                    [
+                        217,
+                        181
+                    ],
+                    [
+                        245,
+                        58
+                    ]
+                ],
                 "defeated": [
                     [
                         112,
@@ -72,7 +100,16 @@
                 "explored": "eNrtwQEJAAAAwyDWv/RzHNQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAODJAA9sLBA="
             },
             "core": {
-                "collected": [],
+                "collected": [
+                    [
+                        47,
+                        74
+                    ],
+                    [
+                        54,
+                        71
+                    ]
+                ],
                 "defeated": [
                     [
                         57,
@@ -84,6 +121,10 @@
             },
             "void": {
                 "collected": [
+                    [
+                        53,
+                        123
+                    ],
                     [
                         121,
                         92
@@ -103,36 +144,121 @@
                         27
                     ]
                 ],
-                "away": [],
+                "away": [
+                    [
+                        73,
+                        27
+                    ]
+                ],
                 "explored": "eNrtwQEJAAAAwyDWv/RzHNQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8DCxlbaQ=="
             },
             "lunapark": {
                 "collected": [
                     [
+                        8,
+                        24
+                    ],
+                    [
+                        13,
+                        18
+                    ],
+                    [
+                        15,
+                        27
+                    ],
+                    [
+                        29,
+                        12
+                    ],
+                    [
                         33,
                         12
+                    ],
+                    [
+                        37,
+                        12
+                    ],
+                    [
+                        58,
+                        24
                     ]
                 ],
                 "defeated": [],
                 "away": [],
-                "explored": "eNpjYBjOgBEXGDVi1IhRIwaPEYyjRowaMWrEqBFYAACtbQL/"
+                "explored": "eNpjYCAMGPED8nUSYQQj0UYwjoJRMApGwSgYBaNg+AAAbBkISg=="
+            },
+            "pale_cellar": {
+                "collected": [],
+                "defeated": [],
+                "away": [],
+                "explored": "eNrt20EKgDAMRcH2/pd2Lwrqt2rNzBEelCSCrQEAAAAAAAAAAAAAAAAAAAAc1vdIo59++umHfvrppx/66aeffuinn34AAAAAAAAAAAAAAAAAUEzv/u0b1E/AsJ+AYT8Bw34Chv0EDPsJGPYTUD/99NMP/fSbrp+ANmgB3cCGCJ6wJzxlQIGygPqM6qe5fvpNcQhvVtHvXL91F/30ezagfvp9Z4Lop9+b37L0008//YpNEf1uvoPRTz/9qmSUSD/9/rJFc3mBRj/99NMP/fSbo59OQT+Rgn4KRf0E0k8//Yr20wcAAAAAAAAAAAAAAAAAAAAAAAAAAChgAeqfC1w="
+            },
+            "pale_nowhere": {
+                "collected": [],
+                "defeated": [],
+                "away": [],
+                "explored": "eNpjYBgFwx8w4gQUah/VP6p/VP/Q1T9aNI6CUTAKRsEAAQCIwQHK"
+            },
+            "pale_nowhere2": {
+                "collected": [],
+                "defeated": [],
+                "away": [],
+                "explored": "eNrt1CEOACAMxdDf+18aiQGyEhAkVO+5bck8huWkwAqsQAjWaYAGaIAc74J6GvwebnM9okE0iBwvCntzmCuVf2n9YX93amZzBFI="
+            },
+            "pale_hash": {
+                "collected": [
+                    [
+                        15,
+                        9
+                    ]
+                ],
+                "defeated": [],
+                "away": [],
+                "explored": "eNpjYKAEMOIEeCUHTJZxVJZesgQiCV/SAQCHPwIo"
             }
         },
         "flags": [
             "arrived:garden_tundra",
+            "asked_hook:bramble",
+            "asked_hook:dot",
             "boss:candy",
             "boss:core",
             "boss:factory",
             "boss:garden",
+            "boss:lunapark",
             "boss:rainbow_fields",
             "boss:tundra",
+            "boss:village",
             "boss:void",
+            "clue:lab",
+            "clue:playground",
+            "clue:stones",
             "ending:extra",
             "ending:main",
+            "ending:secret",
+            "explained_price:bramble",
+            "explained_price:dot",
+            "foreman:note",
+            "found:factory_hall",
+            "lore_used:Broken Bulb",
+            "lore_used:Cassette Tape",
+            "lore_used:Old Note",
+            "map_bought:rainbow",
+            "map_bought:village",
+            "mascot:prize",
             "open:garden_backroom",
+            "pale_orb:revealed",
             "path:tundra",
+            "quest_done:wren",
+            "ring:heard",
+            "talked:ferris",
+            "talked:lucky",
             "talked:milo_core_fight",
+            "talked:milo_island",
             "talked:milo_village",
+            "talked:milo_void",
+            "talked:wanderer",
+            "talked:wren_garden",
             "visited:candy",
             "visited:core",
             "visited:factory",
@@ -141,10 +267,13 @@
             "visited:separated",
             "visited:void",
             "visited:void_shrine",
-            "void_unlocked"
+            "void_unlocked",
+            "wren:moved"
         ]
     },
-    "quests": {},
+    "quests": {
+        "hook": "find"
+    },
     "counters": {
         "sigils": {
             "owned": [
@@ -161,16 +290,24 @@
                 "might",
                 "swift"
             ],
-            "active": {}
+            "active": {
+                "warden": "bullet_time",
+                "tribe": "might",
+                "craft": "spare_pocket",
+                "fortune": "lucky_charm"
+            }
         },
         "shortcuts": [
             "void",
             "void_shrine"
         ],
         "ach": {
-            "surface_steps": 76,
+            "surface_steps": 144,
             "talks": {
-                "milo": 4
+                "milo": 4,
+                "lucky": 4,
+                "ring_voice": 1,
+                "wanderer": 2
             },
             "shop_visits_empty": 1,
             "explored": {
@@ -178,43 +315,85 @@
                 "cellar": 1.0,
                 "core": 1.0,
                 "void": 1.0,
-                "lunapark": 0.2876712328767123
+                "lunapark": 0.9691780821917808
             },
-            "kills": 1453,
+            "kills": 2024,
             "boss_losses": {
                 "frost_golem": 1,
                 "night_bloom": 1
             },
-            "falls": 4,
-            "escapes": 27
+            "falls": 16,
+            "escapes": 46,
+            "losing_spins": 0,
+            "purchases": 56
         },
         "stats": {
-            "steps": 154,
-            "items_found": 22,
-            "hits_taken": 545,
-            "shots_fired": 7191,
-            "fights_won": 364,
-            "gold_earned": 210528,
-            "bosses_beaten": 17,
-            "fights_lost": 4,
-            "fights_escaped": 27
+            "steps": 981,
+            "items_found": 99,
+            "hits_taken": 1243,
+            "shots_fired": 11132,
+            "fights_won": 480,
+            "gold_earned": 395219,
+            "bosses_beaten": 58,
+            "fights_lost": 18,
+            "fights_escaped": 61,
+            "items_sold": 65,
+            "gold_spent": 335572
         },
         "shop": {
-            "stage": [],
+            "stage": [
+                "boss:candy",
+                "boss:core",
+                "boss:factory",
+                "boss:garden",
+                "boss:rainbow_fields",
+                "boss:tundra",
+                "boss:village",
+                "boss:void"
+            ],
             "shelves": [
                 {
-                    "item": "Old Pistol",
-                    "biome": "village",
-                    "sold": false
+                    "item": "Hourglass",
+                    "biome": "the_core",
+                    "sold": true
                 },
                 {
-                    "item": "Leather Chestplate",
-                    "biome": "village",
-                    "sold": false
+                    "item": "AK-47",
+                    "biome": "the_core",
+                    "sold": true
+                },
+                {
+                    "item": "Magic Ring",
+                    "biome": "underground_garden",
+                    "sold": true
+                },
+                {
+                    "item": "Living Armor",
+                    "biome": "silverpine_tundra",
+                    "sold": true
+                },
+                {
+                    "item": "Taser",
+                    "biome": "toy_factory",
+                    "sold": true
+                },
+                {
+                    "item": "Living Plate",
+                    "biome": "sugarwood_grove",
+                    "sold": true
                 }
             ],
-            "used": 0,
-            "greeted": []
+            "used": 8,
+            "greeted": [
+                "boss:candy",
+                "boss:core",
+                "boss:factory",
+                "boss:garden",
+                "boss:rainbow_fields",
+                "boss:tundra",
+                "boss:village",
+                "boss:void"
+            ]
         },
         "bestiary": {
             "seen": [
@@ -266,58 +445,62 @@
                 "assembly_line",
                 "belt_turret",
                 "void_soldier",
-                "void_beetle"
+                "void_beetle",
+                "slime_king",
+                "mascot"
             ],
             "kills": {
-                "slime_big": 110,
-                "slime_small": 310,
-                "shooter": 94,
-                "prism": 1,
-                "frost_golem": 4,
-                "night_bloom": 2,
-                "milo": 2,
-                "void_boss": 3,
-                "rainbow_slime": 135,
-                "rainbow_guard": 120,
-                "flower_spitter": 141,
-                "toffee_runner": 7,
-                "ice_shooter": 15,
-                "fly": 14,
-                "gum_goblin": 6,
-                "skeleton": 22,
-                "scrap_beetle": 21,
-                "portable_factory": 11,
-                "pixie": 49,
-                "robo-tesla": 12,
-                "guard": 10,
-                "frost_wolf": 17,
-                "frozen_orb": 10,
-                "toy_soldier": 37,
-                "firefly_queen": 6,
-                "rainbow_pixie": 18,
-                "inferno_flower": 13,
-                "voidling": 36,
-                "candy_shroom": 6,
-                "shroom_guard": 4,
-                "shroom_mother": 2,
-                "robo-bomber": 12,
-                "tundra_watcher": 12,
-                "liche": 12,
-                "generator": 13,
-                "frost_flower": 15,
-                "toxic_flower": 13,
-                "poison_skeleton": 19,
-                "red_crystal": 3,
-                "blue_crystal": 1,
-                "purple_crystal": 2,
-                "line_soldier": 15,
-                "line_beetle": 10,
-                "bomb_crate": 47,
-                "assembly_line": 3,
-                "belt_turret": 4,
-                "void_soldier": 3,
-                "void_beetle": 3,
-                "sugar_caster": 4
+                "slime_big": 125,
+                "slime_small": 366,
+                "shooter": 118,
+                "prism": 7,
+                "frost_golem": 10,
+                "night_bloom": 7,
+                "milo": 3,
+                "void_boss": 7,
+                "rainbow_slime": 139,
+                "rainbow_guard": 126,
+                "flower_spitter": 146,
+                "toffee_runner": 12,
+                "ice_shooter": 22,
+                "fly": 21,
+                "gum_goblin": 18,
+                "skeleton": 30,
+                "scrap_beetle": 46,
+                "portable_factory": 16,
+                "pixie": 64,
+                "robo-tesla": 17,
+                "guard": 14,
+                "frost_wolf": 23,
+                "frozen_orb": 21,
+                "toy_soldier": 47,
+                "firefly_queen": 9,
+                "rainbow_pixie": 23,
+                "inferno_flower": 16,
+                "voidling": 98,
+                "candy_shroom": 15,
+                "shroom_guard": 14,
+                "shroom_mother": 6,
+                "robo-bomber": 16,
+                "tundra_watcher": 24,
+                "liche": 19,
+                "generator": 21,
+                "frost_flower": 18,
+                "toxic_flower": 16,
+                "poison_skeleton": 25,
+                "red_crystal": 15,
+                "blue_crystal": 21,
+                "purple_crystal": 15,
+                "line_soldier": 37,
+                "line_beetle": 16,
+                "bomb_crate": 87,
+                "assembly_line": 7,
+                "belt_turret": 7,
+                "void_soldier": 6,
+                "void_beetle": 7,
+                "sugar_caster": 11,
+                "slime_king": 4,
+                "mascot": 7
             },
             "drops": {
                 "slime_big": [],
@@ -327,7 +510,9 @@
                 "shooter": [],
                 "prism": [],
                 "frost_golem": [],
-                "night_bloom": [],
+                "night_bloom": [
+                    "Firefly Jar"
+                ],
                 "rainbow_slime": [
                     "Normal Blaster"
                 ],
@@ -374,19 +559,26 @@
                 "robo-bomber": [
                     "G-Launcher"
                 ],
-                "tundra_watcher": [],
+                "tundra_watcher": [
+                    "Eyeballs"
+                ],
                 "liche": [],
-                "generator": [],
+                "generator": [
+                    "Laser Arrow"
+                ],
                 "frost_flower": [],
                 "toxic_flower": [],
                 "poison_skeleton": [
                     "Plate Armor"
                 ],
                 "red_crystal": [
-                    "Fallen knight armor"
+                    "Fallen knight armor",
+                    "Missile-3000"
                 ],
                 "blue_crystal": [],
-                "purple_crystal": [],
+                "purple_crystal": [
+                    "Ghost Shotgun"
+                ],
                 "line_soldier": [],
                 "line_beetle": [],
                 "bomb_crate": [],
@@ -394,19 +586,27 @@
                 "belt_turret": [],
                 "void_soldier": [],
                 "void_beetle": [],
-                "sugar_caster": []
+                "sugar_caster": [],
+                "slime_king": []
             }
         },
         "biome_wins": {
-            "village": 132,
-            "rainbow_fields": 157,
-            "toy_factory": 11,
-            "silverpine_tundra": 10,
-            "the_core": 12,
-            "underground_garden": 18,
-            "the_void": 2,
-            "sugarwood_grove": 5
-        }
+            "village": 160,
+            "rainbow_fields": 163,
+            "toy_factory": 15,
+            "silverpine_tundra": 17,
+            "the_core": 18,
+            "underground_garden": 22,
+            "the_void": 13,
+            "sugarwood_grove": 14
+        },
+        "wheel_plays": 13,
+        "hash_visits": 1,
+        "wheel_wins": 4,
+        "memory_plays": 4,
+        "memory_wins": 4,
+        "sudoku_plays": 1,
+        "wren_clues": 3
     },
     "game": {
         "difficulty": "normal",

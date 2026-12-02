@@ -68,13 +68,19 @@ SHOT_FLIGHT_MS = 500
 FINAL_DAMAGE = 6500
 JUMP = (420, 560)                 # the end: the boss jumps to somewhere this far from you (px)
 JUMP_FLASH = 18                   # frames a jump's flash shows
+JUMP_FLASH_SIZE = 70              # (01.12) px its flash is sized by (was its width; it is drawn bigger now)
+# (01.12, Filip) its pictures in the interlude and the end (boss.sprite_pose -> void_boss_<pose>; tools/make_void_boss.py)
+POSE_FRAMES = 10                  # frames per picture of a looping pose (interlude, god)
+LOOP_POSES = 4                    # interlude1..4, god1..4
 SHOT_ZOOM = 1.4                   # the camera on the boss as your shot hits
 INTERLUDE_MS = 31190              # the interlude's length (its glitching ends with it)
 DROP_WARNING = "The islands are falling!"
 BEAT_MS = 60_000 / 138
 PLAYER_START = (0, 230)           # px from the middle of the arena
 BOSS_SPOT = (0, -170)
-SHOT_COLOUR = (255, 245, 200)
+SHOT_COLOUR = (255, 245, 200)     # (no bullet picture: a plain light ball)
+FINAL_SHOT_GROW = 1.5             # (24.11) your last shot: your weapon's bullet, this much bigger ...
+FINAL_SHOT_MIN = 24               # ... and at least this many px
 BOSS_COLOUR = (175, 150, 235)
 
 
@@ -260,7 +266,8 @@ class VoidFight:
             shot.update((player.x, player.y))
             if shot.hits(player) and self.weapon is None and player.imm_frames <= 0:
                 self.disarm_shots.remove(shot)
-                self.weapon = PARTS.LostWeapon(self.arena.far_island(player.x, player.y, 900))
+                self.weapon = PARTS.LostWeapon(self.arena.far_island(player.x, player.y, 900),
+                                               getattr(player, "weapon_icon", None))     # (24.11) its icon
                 combat.sfx.play("hit")
             elif shot.life <= 0:
                 self.disarm_shots.remove(shot)
@@ -305,11 +312,12 @@ class VoidFight:
         p.x, p.y = x, y
         p.slide_x = p.slide_y = 0.0
         p.width = max(1, int(p.base_width * left / FALL_FRAMES))
+        p.draw_scale = left / FALL_FRAMES                   # (24.11, Filip) your picture and HP bar shrink too
         if left > 1:
             self.falling = ((x, y), left - 1)
             return
         self.falling = None
-        p.width = p.base_width
+        p.width, p.draw_scale = p.base_width, 1.0
         p.x, p.y = self.arena.nearest_island(x, y)
         p.hp -= p.max_hp * FALL_HIT
         p.imm_frames = max(p.imm_frames, FALL_IMMUNITY_TIMES * immunity_after_hit(p))
@@ -349,6 +357,7 @@ class VoidFight:
             self.glitch.update(self.boss)
         else:
             self.move_boss_to(spot)
+            self.boss.sprite_pose = self.loop_pose("interlude")      # (01.12) it hangs there and speaks
         if self.music.current and self.music.current.name == "void_interlude":
             t = self.music.song_ms(now)
             if self.said < len(MONOLOGUE) and t >= MONOLOGUE[self.said][0]:
@@ -380,6 +389,7 @@ class VoidFight:
         while self.final_beat < math.floor(beat) and t < FINAL_SHOT_MS - BEAT_MS:
             self.final_beat += 1
             self.on_final_beat(self.final_beat, combat)
+        self.boss.sprite_pose = self.final_pose()          # (01.12) small and quiet, then god mode
         origin = (self.boss.x, self.boss.y)
         for e in self.emitters + ([self.spinner] if self.spinner else []):
             combat.enemy_projectiles.extend(e.update(beat, origin))
@@ -396,6 +406,15 @@ class VoidFight:
             self.camera.kick(zoom=0.08, turn=2.5)
             self.dying = FINALE.Dying(self.boss, self.camera)
             self.start_state("falling_apart")
+
+    def loop_pose(self, pose):
+        """(01.12) A looping pose's picture now: <pose>1 .. <pose>4."""
+        return f"{pose}{self.timer // POSE_FRAMES % LOOP_POSES + 1}"
+
+    def final_pose(self):
+        """(01.12, Filip) The end, the whole time: huge, burning and broken - its last try (it flared up into it as it
+        broke up in the interlude)."""
+        return self.loop_pose("god")
 
     def on_final_beat(self, b, combat):
         """The end's attacks, on the music's beats (a quiet bar at 13 s, a big hit at 13.9 s, silence at 27.8 s,
@@ -475,7 +494,7 @@ class VoidFight:
         p.hp = p.max_hp
         p.emergency_used = 1 if "emergency" in p.armor_effect else 0     # a new life: Emergency Protocol again
         if self.falling:
-            p.width, self.falling = p.base_width, None
+            p.width, self.falling, p.draw_scale = p.base_width, None, 1.0
         p.x, p.y = self.arena.centre[0] + PLAYER_START[0], self.arena.centre[1] + PLAYER_START[1]
         p.slide_x = p.slide_y = 0.0
         p.imm_frames = 120
@@ -518,7 +537,7 @@ class VoidFight:
         if self.turrets:
             self.turrets.draw(screen)
         for x, y, left in self.flashes:
-            r = int(self.boss.base_width * (1.6 - 0.6 * left / JUMP_FLASH))
+            r = int(JUMP_FLASH_SIZE * (1.6 - 0.6 * left / JUMP_FLASH))
             pygame.draw.circle(screen, (230, 210, 255), (int(x), int(y)), r, max(1, left // 3))
         if self.weapon:
             self.weapon.draw(screen, self.timer)
@@ -530,13 +549,28 @@ class VoidFight:
             sx, sy, t0 = self.shot
             k = min(1.0, (now - t0) / SHOT_FLIGHT_MS)
             x, y = sx + (self.boss.x - sx) * k, sy + (self.boss.y - sy) * k
-            pygame.draw.circle(screen, SHOT_COLOUR, (int(x), int(y)), 16)
+            self.draw_final_shot(screen, player, x, y)
         if self.glitch:
             self.glitch.draw(screen, self.boss)
         if self.state in ("final", "falling_apart"):
             FINALE.draw_form_edge(screen, self.boss, self.timer)
         if self.dying:
             self.dying.draw(screen)
+
+    def draw_final_shot(self, screen, player, x, y):
+        """(24.11, Filip) Your last shot is your own weapon's bullet (bigger), flying at the boss."""
+        picture = getattr(self, "_final_picture", None)
+        if picture is None:
+            try:
+                image = player.bullet_type_info.img.get(player.bullet_type[0])
+                size = max(FINAL_SHOT_MIN, int(player.bullet_size * 2 * FINAL_SHOT_GROW))
+                picture = self._final_picture = pygame.transform.scale(image, (size, size))
+            except (AttributeError, IndexError, TypeError, ValueError, pygame.error):
+                pygame.draw.circle(screen, SHOT_COLOUR, (int(x), int(y)), 16)
+                return
+        angle = math.degrees(math.atan2(-(self.boss.y - y), self.boss.x - x))
+        turned = pygame.transform.rotate(picture, angle)
+        screen.blit(turned, turned.get_rect(center=(int(x), int(y))))
 
     def draw_checkpoint_mark(self, screen):
         """A light mark on the boss's bar where F4's checkpoint is (the bar's look: Enemy.hp_bar)."""

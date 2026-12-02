@@ -5,6 +5,7 @@
 
 STAGES = {"name": 1, "lore": 5, "drops": 15}      # kills needed: name + picture / description + numbers / drops
 BOSS_STAGES = {"name": 1, "lore": 1, "drops": 1}  # a boss: all of it at once (Milo and the Void fall only once)
+NO_DROP_STAGES = {"name": 1, "lore": 5, "drops": 5}   # (01.12, Filip) drops nothing: "Nothing." after 5, not 15
 
 PLACES = [   # (key, shown as, its colour)
     ("village", "Village", (150, 210, 120)),
@@ -61,8 +62,6 @@ ENTRIES = [
      "A flower that grew where nothing should. Its seeds poison and melt armour."),
     ("firefly_queen", "Firefly Queen", "underground_garden", "Glows, then dashes. Catch her mid-dash if you're feeling lucky."),
     ("skeleton", "Skeleton", "the_core", "Walks at you. That's all it does. It's enough."),
-    ("mecha-skeleton", "Mecha-Skeleton", "the_core",
-     "A skeleton someone upgraded: binding mines, burning shots, and friends."),
     ("liche", "Liche", "the_core", "Old and patient. Everything it casts makes the world spin."),
     ("guard", "Guard", "the_core", "Guards the Core. Very tough, very slow, very sure it's doing the right thing."),
     ("fly", "Fly", "the_core", "Buzzes at you and bursts into poison when swatted."),
@@ -89,5 +88,7 @@ ENTRY = {e[0]: e for e in ENTRIES}
 BOSSES = {e[0] for e in ENTRIES if e[2] == "bosses"}
 
 
-def stages_for(entry_id):
-    return BOSS_STAGES if entry_id in BOSSES else STAGES
+def stages_for(entry_id, has_drops=True):
+    if entry_id in BOSSES:
+        return BOSS_STAGES
+    return STAGES if has_drops else NO_DROP_STAGES
