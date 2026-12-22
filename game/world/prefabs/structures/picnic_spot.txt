@@ -1,0 +1,10 @@
+@name picnic_spot
+@biomes rainbow_fields
+; A picnic blanket under trees. Everything is set for a picnic nobody came to.
+
+  T.....T
+ ...___...
+ ..__$__..
+ ..______.
+ ...___$..
+  T.....T

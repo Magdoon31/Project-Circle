@@ -1,0 +1,71 @@
+{
+    "_comment": "Ferris - a tired courier with a huge backpack (Village, after the Rainbow Fields boss). Knows shortcuts nobody else sees and won't say how they work. Short sentences, counts money out loud, complains about the road. Every talk ends with the shortcut map (\"open\": \"shortcuts\").",
+    "partner": "ferris",
+    "start": [
+        {
+            "if": {
+                "flag": "talked:ferris"
+            },
+            "goto": "again"
+        },
+        "first"
+    ],
+    "nodes": {
+        "first": {
+            "do": {
+                "flag": "talked:ferris"
+            },
+            "lines": [
+                {
+                    "id": "ferris_01",
+                    "who": "ferris",
+                    "pose": "neutral",
+                    "text": "Name's Ferris. I move people. Fast. Not cheap."
+                },
+                {
+                    "id": "ferris_02",
+                    "who": "ferris",
+                    "pose": "neutral",
+                    "text": "Show me where you've been and I'll take you back there. Places I haven't seen, I don't do.",
+                    "do": {
+                        "open": "shortcuts"
+                    }
+                }
+            ]
+        },
+        "again": {
+            "random_line": true,
+            "lines": [
+                {
+                    "id": "ferris_03",
+                    "who": "ferris",
+                    "pose": "neutral",
+                    "text": "Where to?",
+                    "do": {
+                        "open": "shortcuts"
+                    }
+                },
+                {
+                    "id": "ferris_04",
+                    "who": "ferris",
+                    "pose": "neutral",
+                    "text": "Back again? The road misses you.",
+                    "do": {
+                        "open": "shortcuts"
+                    }
+                }
+            ]
+        },
+        "poor": {
+            "_comment": "Not a talk: the world map's box shows this line (world_map.py say_too_poor plays its voice).",
+            "lines": [
+                {
+                    "id": "ferris_05",
+                    "who": "ferris",
+                    "pose": "neutral",
+                    "text": "Shortcuts cost. Come back richer."
+                }
+            ]
+        }
+    }
+}
